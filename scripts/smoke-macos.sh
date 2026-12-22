@@ -2,7 +2,7 @@
 # Mount the disk image, copy the app as a user would, start it and take a screenshot.
 set -euo pipefail
 mkdir -p smoke
-hdiutil attach dist/*-macos-arm64.dmg -mountpoint /tmp/dmg -nobrowse -quiet
+ARCH=$(uname -m); hdiutil attach dist/*-macos-${ARCH/x86_64/x64}.dmg -mountpoint /tmp/dmg -nobrowse -quiet
 APP=$(ls -d /tmp/dmg/*.app); NAME=$(basename "$APP" .app)
 cp -R "$APP" /Applications/; hdiutil detach /tmp/dmg -quiet
 codesign --verify --deep --strict "/Applications/$NAME.app"
