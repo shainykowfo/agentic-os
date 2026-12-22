@@ -149,7 +149,7 @@ window.addEventListener('keydown', e => {
 const help = modal('hlp', 'Keys');
 const HK = [['1 – 9', 'Shape of the scene'], ['Space', 'Universe or brain']];
 function openHelp() {
-  help.firstChild.innerHTML = '<div class="tds"><h4>Keys</h4>' + [['Ctrl K', 'Palette'], ['/', 'Search notes'], ['A', 'Ask'], ['H', 'History'], ['G', 'Garden'], ...HK, ['T', 'Full view'], ['Esc', 'Close / reset'], ['?', 'This help']].map(r => `<div class="tdr"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join('') + '</div>';
+  help.firstChild.innerHTML = '<div class="tds"><h4>Keys</h4>' + [['Ctrl K', 'Palette'], ['/', 'Search notes'], ['A', 'Ask'], ['H', 'History'], ['G', 'Garden'], ...HK, ['T', 'Full view'], ['Esc', 'Close / reset'], ['?', 'This help']].map(r => `<div class="tdr"><span class="k">${/Mac/.test(navigator.platform) ? r[0].replace('Ctrl', '⌘') : r[0]}</span><span class="v">${r[1]}</span></div>`).join('') + '</div>';
   open(help); help.firstChild.querySelector('.tdr').focus();
 }
 document.addEventListener('keydown', e => {

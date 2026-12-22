@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Shortcut hints show ⌘ on a Mac
+
 ## 1.2.0
 
 - macOS version for Apple Silicon and Intel

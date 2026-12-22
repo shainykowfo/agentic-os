@@ -192,7 +192,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   $('#j4themes').innerHTML = THEMES.map(([k, n, c]) => `<button data-t="${k}" title="${n}"><i class="orb" style="background:${c}"></i><span>${n}</span></button>`).join('');
 
   const stage = document.createElement('section'); stage.id = 'j4stage'; stage.setAttribute('aria-label', 'Brain scene');
-  stage.innerHTML = `    <form id="j4ask" autocomplete="off">${gi('spark', 'g-ask')}<input id="j4askq" placeholder="${T('Message your agent…')}" aria-label="Message your agent" spellcheck="false"><button type="button" id="j4mic" aria-label="${T('Dictate')}" title="${T('Dictate')} · Ctrl+Alt+J"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><kbd>Ctrl</kbd><kbd>K</kbd></form>`;
+  stage.innerHTML = `    <form id="j4ask" autocomplete="off">${gi('spark', 'g-ask')}<input id="j4askq" placeholder="${T('Message your agent…')}" aria-label="Message your agent" spellcheck="false"><button type="button" id="j4mic" aria-label="${T('Dictate')}" title="${T('Dictate')} · Ctrl+Alt+J"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><kbd>${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></form>`;
   document.body.appendChild(stage);
 
   const briefBox = document.createElement('section'); briefBox.id = 'j4brief'; briefBox.hidden = true; briefBox.setAttribute('role', 'dialog'); briefBox.setAttribute('aria-label', 'Good morning');
