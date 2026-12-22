@@ -1,0 +1,41 @@
+
+
+html.j4 #j4callouts{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+html.j4 .l-co{position:absolute;left:0;top:0;--dx:34px;--dy:-26px;will-change:transform}
+html.j4 .l-co .sq{position:absolute;left:-2px;top:-2px;width:3px;height:3px;background:var(--l-ink-2)}
+html.j4 .l-co .ln{position:absolute;left:0;top:var(--dy);width:var(--dx);height:calc(-1 * var(--dy));
+  border-left:1px solid var(--l-hair-2);border-top:1px solid var(--l-hair-2)}
+html.j4 .l-co span{position:absolute;left:calc(var(--dx) + 4px);top:calc(var(--dy) - 8px);white-space:nowrap;max-width:260px;
+  overflow:hidden;text-overflow:ellipsis;font:11px/16px var(--l-mono);color:var(--l-ink-2);
+  background:rgba(11,10,9,.72);padding:0 4px;border:1px solid var(--l-hair)}
+html.j4 .l-co.on .sq{background:var(--l-acc)}
+html.j4 .l-co.on .ln{border-color:var(--l-acc)}
+html.j4 .l-co.on span{color:var(--l-ink);border-color:var(--l-acc)}
+html.j4 .l-co.lab span{background:none;border:0;padding:0;color:var(--l-ink-3);font-size:10px;letter-spacing:.06em}
+html.j4 .l-co.lab:not(:has(.ln)) span{left:6px;top:-8px}
+html.j4 body:has(.uxm.show) #j4callouts,html.j4 body:has(#goal.show) #j4callouts{display:none}
+
+html.j4 #tip{background:rgba(11,10,9,.9)!important;border:1px solid var(--l-acc)!important;border-radius:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+  font:11px/16px var(--l-mono)!important;color:var(--l-ink)!important;padding:5px 8px!important;max-width:300px}
+html.j4 #tip small{display:block;color:var(--l-ink-3);font-size:10px}
+
+html.j4 #card,html.j4 #ask,html.j4 #trd{top:calc(var(--l-top) + var(--l-kpi) + 8px)!important;right:var(--l-side)!important;left:auto!important;
+  bottom:calc(var(--l-status) + 8px)!important;width:440px!important;max-width:calc(100vw - 2 * var(--l-side))!important;max-height:none!important;
+  background:var(--l-panel)!important;border:1px solid var(--l-hair-2)!important;border-radius:0!important;box-shadow:0 0 40px rgba(0,0,0,.55)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;z-index:30!important;color:var(--l-ink)}
+html.j4 .uxm{background:rgba(0,0,0,.55)!important}
+html.j4 .uxm>.box{background:var(--l-panel)!important;border:1px solid var(--l-hair-2)!important;border-radius:0!important;box-shadow:none!important;color:var(--l-ink)}
+html.j4 #card *,html.j4 #ask *,html.j4 #trd *,html.j4 .uxm>.box *,html.j4 #res *{border-radius:0!important}
+html.j4 #card p,html.j4 #ask p,html.j4 #trd p,html.j4 .uxm>.box p{max-width:62ch}
+html.j4 #card h2,html.j4 #card h3,html.j4 #ask h2,html.j4 #ask h3,html.j4 #trd h2,html.j4 #trd h3,html.j4 .uxm>.box h2,html.j4 .uxm>.box h3{
+  font:11px/24px var(--l-mono)!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:var(--l-ink-2)!important;
+  border-bottom:1px solid var(--l-hair);margin:8px 0 6px!important}
+html.j4 #card button,html.j4 #ask button,html.j4 #trd button,html.j4 .uxm>.box button{border:1px solid var(--l-hair-2)!important;background:none!important;
+  color:var(--l-ink-2)!important;font-family:var(--l-mono)!important;font-size:11px!important;box-shadow:none!important}
+html.j4 #card button:hover,html.j4 #ask button:hover,html.j4 #trd button:hover,html.j4 .uxm>.box button:hover{border-color:var(--l-acc)!important;color:var(--l-acc)!important}
+html.j4 #card input,html.j4 #ask input,html.j4 #ask textarea,html.j4 .uxm>.box input,html.j4 .uxm>.box textarea{background:var(--l-bg-1)!important;
+  border:1px solid var(--l-hair)!important;border-radius:0!important;color:var(--l-ink)!important;box-shadow:none!important}
+@media (max-width:1000px){
+  html.j4 #card,html.j4 #ask,html.j4 #trd{width:92vw!important}
+}

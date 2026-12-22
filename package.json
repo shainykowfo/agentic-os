@@ -1,0 +1,29 @@
+{
+  "name": "agentic-os",
+  "productName": "Agentic OS",
+  "version": "1.1.0",
+  "description": "Your Markdown notes as a living 3D brain, with your AI coding agents next to it",
+  "author": "shainykowfo",
+  "license": "MIT",
+  "homepage": "https://github.com/shainykowfo/agentic-os",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "serve": "node serve.js",
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.shainykowfo.agenticos",
+    "productName": "Agentic OS",
+    "asar": false,
+    "files": ["*.js", "*.css", "*.html", "agents/**", "desktop/**", "vendor/**", "LICENSE", "THIRD_PARTY.md", "!nerve.html"],
+    "win": { "icon": "desktop/icon.ico", "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "Agentic-OS-Setup-${version}.${ext}" }
+  }
+}

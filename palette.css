@@ -1,0 +1,35 @@
+
+.j4pal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 24px;
+  background:rgba(4,5,7,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:j4palIn .14s ease-out}
+.j4pal[hidden]{display:none}
+@keyframes j4palIn{from{opacity:0}to{opacity:1}}
+.j4pal-box{width:min(620px,100%);max-height:min(70vh,560px);display:flex;flex-direction:column;min-height:0;
+  background:var(--surface,#111214);border:1px solid rgba(255,255,255,.09);border-radius:16px;
+  box-shadow:0 30px 80px -24px rgba(0,0,0,.92);overflow:hidden;animation:j4palUp .16s cubic-bezier(.2,.9,.3,1.05)}
+@keyframes j4palUp{from{transform:translateY(-8px) scale(.99)}to{transform:none}}
+.j4pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07);flex:none}
+.j4pal-in input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text,#fff);
+  font:500 16px/22px Inter,system-ui,-apple-system,sans-serif;padding:3px 0;letter-spacing:.005em}
+.j4pal-in input::placeholder{color:var(--faint,#949494);font-weight:400}
+.j4pal-in kbd{flex:none;font:600 10px/16px var(--j-mono,ui-monospace,Consolas,monospace);letter-spacing:.06em;color:var(--faint,#949494);
+  border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:1px 6px}
+#j4palList{list-style:none;margin:0;padding:6px;overflow:auto;min-height:0;flex:1 1 auto;scrollbar-width:thin}
+#j4palList li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;cursor:pointer;min-height:38px}
+#j4palList li b{font-weight:500;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#j4palList li small{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:11px;letter-spacing:.04em;color:var(--faint,#949494);text-transform:lowercase}
+#j4palList li[aria-selected=true]{background:rgba(255,255,255,.07)}
+#j4palList li[aria-selected=true] b{color:#fff}
+#j4palList li:focus-visible{outline:2px solid var(--accent,#7cc6df);outline-offset:-2px}
+#j4palList li.j4pal-hint{cursor:default;color:var(--muted,#b4b4b4);font-size:13px;min-height:34px}
+#j4palList li.j4pal-hint b{font-weight:400}
+.j4pal-ft{display:flex;align-items:center;gap:14px;padding:8px 14px;flex:none;border-top:1px solid rgba(255,255,255,.07);
+  color:var(--faint,#949494);font:500 11px/16px var(--j-mono,ui-monospace,Consolas,monospace);letter-spacing:.04em}
+.j4pal-ft .j4pal-tip{margin-left:auto;font-family:Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+
+html.j4pal-on #searchBox{visibility:hidden!important}
+html.j4pal-on #res{display:none!important}
+
+#j4agMod.j4pal-flash{box-shadow:0 0 0 1px var(--accent,#7cc6df),0 0 18px -2px var(--accent,#7cc6df);transition:box-shadow .18s ease-out}
+@media (max-width:640px){.j4pal{padding-top:8vh}.j4pal-box{max-height:80vh}#j4palList li small{display:none}}
+@media (prefers-reduced-motion:reduce){.j4pal,.j4pal-box{animation:none}}
