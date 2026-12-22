@@ -63,8 +63,8 @@ const actWatch = () => _actW || (_actW = require('./activity.js').createWatcher(
 const routes = {
   'GET /api/activity': q => require('./activity.js').readActivity({ since: q.get('since') }),
   'GET /api/agents': () => require('./agents/api.js').agents(),
-  'GET /api/agent': q => require('./agents/console.js').detail(String(q.get('id') || '')),
-  'GET /api/agent/options': q => require('./agents/capabilities.js').optionsFor(String(q.get('id') || '')),
+  'GET /api/agent': async q => { const id = String(q.get('id') || ''); await require('./agents/capabilities.js').optionsLive(id); return require('./agents/console.js').detail(id); },
+  'GET /api/agent/options': q => require('./agents/capabilities.js').optionsLive(String(q.get('id') || '')),
   'GET /api/agent/route': q => require('./agents/capabilities.js').routeTask(String(q.get('task') || '')),
   'GET /api/agent/icons': () => require('./agents/console.js').icons(),
   'GET /api/capabilities': () => require('./agents/capabilities.js').capabilities(),

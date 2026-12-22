@@ -199,6 +199,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   briefBox.innerHTML = `<div class="br-top"><b>${T('Good morning')}</b><span class="sp"></span><button type="button" class="j4c-btn" id="brClose">Esc</button></div><div class="br-lines" id="brLines"></div>`;
   document.body.appendChild(briefBox);
   let briefTimer = 0;
+  const hello = (hr = new Date().getHours()) => T(hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening');
   const nyDay = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   function paintBrief() {
     const lines = [['Notes', num(NV.nodes.length)]];
@@ -211,7 +212,8 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     if (typeof speakStop === 'function') { try { speakStop(); } catch (e) {} }
   }
   function showBrief(force) {
-    if (!force && (window.__j4Esc || store('j4brief') === nyDay())) return;
+    if (!force && (window.__j4Esc || store('j4brief') === nyDay() || new Date().getHours() < 5)) return;
+    briefBox.querySelector('.br-top b').textContent = hello();
     store('j4brief', nyDay());
     briefBox.hidden = false;
     const text = paintBrief();
@@ -482,7 +484,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     const el = $('#j4phrase'); if (!el) return;
     const hr = new Date().getHours();
     const ic = document.querySelector('#j4now .gi'); if (ic) { const night = hr < 6 || hr >= 20; ic.classList.toggle('night', night); ic.querySelector('svg').innerHTML = night ? G.moon : G.sun; }
-    const hi = T(hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening');
+    const hi = hello(hr);
     if (!S.TD) { el.textContent = S.tdTried ? cut(hi + '. ' + T('No answer from Todoist.'), 90) : hi; el.title = S.tdTried ? 'The source /api/todoist did not answer' : ''; return; }
     const list = todayTasks(), n = list.length, first = dueList()[0];
     let s = hi + '. ';

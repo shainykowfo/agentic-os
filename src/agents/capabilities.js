@@ -42,6 +42,20 @@ function styles() {
 const styleIds = () => styles().map(s => s.id);
 
 let _oc = { at: 0, list: null, total: 0, busy: false };
+const ocKeep = out => {
+  const list = String(out || '').split(/\r?\n/).map(s => s.trim()).filter(s => MODEL_OC.test(s));
+  _oc = list.length ? { at: Date.now(), list: [...new Set(list)].slice(0, 600), total: list.length, busy: false } : { ..._oc, busy: false };
+};
+let _ocWait = null;
+function opencodeRefresh() {
+  if (process.env.NERVE_NO_CLI === '1' || (_oc.list && Date.now() - _oc.at < 600000)) return Promise.resolve();
+  if (_ocWait) return _ocWait;
+  const cli = cliOf(agentOf('opencode')); if (!cli) return Promise.resolve();
+  _oc.busy = true;
+  return _ocWait = new Promise(ok => {
+    try { cp.execFile(cli.path, ['models'], { windowsHide: true, timeout: 30000, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }, (e, out) => { ocKeep(out); ok(); }); } catch (e) { _oc.busy = false; ok(); }
+  }).then(() => { _ocWait = null; });
+}
 function opencodeModels(force) {
   if (process.env.NERVE_NO_CLI === '1') return _oc;
   if (!force && _oc.list && Date.now() - _oc.at < 600000) return _oc;
@@ -51,9 +65,7 @@ function opencodeModels(force) {
   _oc.busy = true;
   try {
     const r = cp.spawnSync(cli.path, ['models'], { windowsHide: true, timeout: 30000, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
-    const list = String(r.stdout || '').split(/\r?\n/).map(s => s.trim()).filter(s => MODEL_OC.test(s));
-    if (list.length) _oc = { at: Date.now(), list: [...new Set(list)].slice(0, 600), total: list.length, busy: false };
-    else _oc = { ..._oc, busy: false };
+    ocKeep(r.stdout);
   } catch (e) { _oc = { ..._oc, busy: false }; }
   return _oc;
 }
@@ -179,6 +191,8 @@ function optionsFor(id) {
   };
 }
 
+const optionsLive = async id => { if (id === 'opencode') await opencodeRefresh(); return optionsFor(id); };
+
 function runArgs(id, o = {}) {
   const c = CAPS[id];
   if (!c || !c.headless || !c.args) return null;
@@ -249,7 +263,7 @@ function parseResult(id, stdout, stderr, code) {
 }
 
 module.exports = {
-  capabilities, check, optionsFor, runArgs, parseResult, styles, styleIds,
+  capabilities, check, optionsFor, optionsLive, runArgs, parseResult, styles, styleIds,
   opencodeModels: () => opencodeModels(), limitOf, routeTask,
   CLAUDE_MODELS, CLAUDE_EFFORTS, CLAUDE_BUILTIN_STYLES,
 };

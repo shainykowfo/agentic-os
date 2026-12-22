@@ -115,7 +115,7 @@ html.j5 .l-kpi-sub{font:400 12px/20px var(--a-sans)!important;letter-spacing:0!i
 html.j5 .l-kpi-add{order:3;position:static!important;height:24px!important;padding:0 8px!important;border:1px solid var(--s-line)!important;border-radius:7px!important;background:none!important;color:var(--s-ink)!important;font:400 12px/22px var(--a-sans)!important;letter-spacing:0!important;opacity:1!important}
 html.j5 .l-task{height:auto!important;min-height:34px}
 html.j5 .l-tt,html.j5 .l-due-t .l-tt{font:400 13.5px/19px var(--a-sans)!important}
-html.j5 .l-task *,html.j5 .l-due *{letter-spacing:0!important}html.j5 .l-task .l-tm{font-family:var(--a-sans)!important;font-size:12px!important;text-transform:none!important}
+html.j5 .l-task *,html.j5 .l-due *{letter-spacing:0!important}html.j5 .l-task .l-tm:not(.late){color:var(--s-mute)}html.j5 .l-task .l-tm{font-family:var(--a-sans)!important;font-size:12px!important;text-transform:none!important}
 html.j5 .l-due{height:50px!important}
 html.j5 .l-due .l-cal{width:34px!important;height:38px!important;border-radius:9px!important}
 html.j5 .l-cal b{font:400 10px/14px var(--a-sans)!important;letter-spacing:0!important;text-transform:none!important;height:14px!important}
@@ -228,8 +228,8 @@ html.j5 #j5view code{font-family:var(--a-mono)!important}
 #j5view .ni:hover{background:rgba(214,226,244,.04)}#j5view .ni.on{background:var(--s-raise)}
 #j5view .nr{min-width:0;overflow-y:auto;padding:var(--s-top) clamp(22px,4.500vw,72px) 80px;outline:0;scrollbar-width:thin;scrollbar-color:rgba(214,226,244,.16) transparent}
 #j5view .nr>*{max-width:720px;margin-left:auto;margin-right:auto}
-#j5view .na{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 26px}#j5view .na .sp{flex:1}
-#j5view .na button,#j5view .na a{height:32px;padding:0 10px;border:1px solid transparent;border-radius:9px;background:none;color:var(--s-mute);font:400 13px/30px var(--a-sans);text-decoration:none;white-space:nowrap}
+#j5view .na{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:2px 0 26px}#j5view .na .sp{flex:1}
+#j5view .na button,#j5view .na a{height:32px;padding:0 8px;border:1px solid transparent;border-radius:9px;background:none;color:var(--s-mute);font:400 13px/30px var(--a-sans);text-decoration:none;white-space:nowrap}
 #j5view .na button:hover{color:var(--s-ink);background:var(--s-raise)}
 #j5view .na .pri{color:var(--s-ink);border-color:rgba(214,226,244,.16)}#j5view .na .pri:hover{background:var(--s-raise)}
 #j5view header h1{margin:0 0 10px;font:400 34px/40px var(--a-serif);letter-spacing:-.018em;color:#fff;text-wrap:balance;overflow-wrap:anywhere}

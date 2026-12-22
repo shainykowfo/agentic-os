@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.3.1 – 2026-12-23
+## 1.3.2 – 2026-12-23
 
+- Tasks, agents and notes load at once. Before, the window waited up to 20 seconds for the model list of OpenCode
+- The greeting card fits the time of day and stays closed at night
 - The first start after an update shows the new version right away, not the old window
 - The source code moved to `src/`
 
