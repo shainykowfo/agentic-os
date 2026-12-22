@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 – 2026-12-23
+
+New window layout and a place to read.
+
+- Notes view: list by date, reader for Markdown, backlinks with the sentence around the link, pins, full keyboard control
+- Sidebar with sections and areas, day panel on the right, both can be hidden (`[` and `]`)
+- Universe: each area is a spiral galaxy sized by its notes; the links of a selected note light up
+- `Ctrl+K` finds notes and commands together and can hand your words to “Ask your notes”
+- Connect Todoist inside the app; the token is stored encrypted
+- Undo after quick capture
+- Notes open in your default editor when the folder is not an Obsidian vault
+- The map stops rendering while another view covers it
+- Updates keep working if the repository moves
+
 ## 1.2.2
 
 - Shortcut hints show ⌘ on a Mac

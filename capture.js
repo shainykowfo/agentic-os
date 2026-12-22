@@ -33,4 +33,17 @@ function save(b) {
   return { ok: 1, path: REL, line };
 }
 
-module.exports = { save, REL, MAX };
+function undo(b) {
+  const line = String((b && b.line) || '');
+  if (!/^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} — ./.test(line)) throw fail(400, 'nothing to undo');
+  const full = path.join(L.VAULT, REL);
+  let old = ''; try { old = fs.readFileSync(full, 'utf8'); } catch (e) { throw fail(404, 'the inbox file was not found'); }
+  if (!old.endsWith('\n' + line + '\n')) throw fail(409, 'newer entries were added after this one');
+  const tmp = full + '.' + process.pid + '.' + Date.now() + '.tmp';
+  fs.writeFileSync(tmp, old.slice(0, -(line.length + 1)));
+  try { fs.renameSync(tmp, full); }
+  catch (e) { try { fs.unlinkSync(tmp); } catch (x) {} throw e; }
+  return { ok: 1, path: REL };
+}
+
+module.exports = { save, undo, REL, MAX };

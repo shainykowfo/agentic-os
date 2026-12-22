@@ -13,7 +13,7 @@ const CONCEPTS = {
   design: ['Visual hierarchy', 'Affordances', 'Gestalt principles', 'Progressive disclosure', 'Optical alignment', 'Colour contrast', 'Type scale', 'Motion easing', 'Empty states', 'Information scent'],
   nature: ['Mycorrhizal networks', 'Tidal pools', 'Bird migration', 'Plate tectonics', 'Cloud types', 'Soil structure', 'Bioluminescence', 'Forest succession', 'Pollination', 'River meanders'],
 };
-const VIEWS = [['', 'What it is'], [' — examples', 'Examples'], [' — open questions', 'Open questions']];
+const VIEWS = [['', 'What it is'], [' — examples', 'Examples'], [' — open questions', 'Open questions'], [' — in practice', 'In practice'], [' — sources', 'Sources']];
 const PROJECTS = ['Weather station', 'Bookshelf from reclaimed wood', 'Personal website', 'Podcast on city history', 'Photo archive', 'Balcony garden', 'Language exchange', 'Home server', 'Short film', 'Trail map of the valley'];
 const STEPS = ['Plan', 'Decisions', 'Log', 'Parts and costs'];
 const TRAVEL = ['Lisbon', 'Kyoto', 'Dolomites', 'Reykjavik', 'Ljubljana', 'Porto', 'Tallinn', 'Lofoten', 'Seville', 'Bergen', 'Azores', 'Ghent'];
@@ -37,7 +37,7 @@ function notes(now) {
   IDEAS.forEach(t => add('Ideas', t, Math.floor(1 + r() * 150), ['idea'], `${text(2)}\n\nCould grow into [[${pick(PROJECTS)}]]. Inspired by [[${pick(CONCEPTS.design)}]].`));
   HEALTH.forEach(t => add('Health', t, Math.floor(5 + r() * 200), ['health'], `${text(2)}\n\nSee also [[${pick(HEALTH)}]].`));
   add('Ideas', 'Loose thought about lanterns', 6, ['idea'], text(2));
-  for (let d = 0; d < 210; d++) if (d < 3 || r() < 0.62) add('Journal', iso(now - d * DAY), d, ['journal'], `Worked on [[${pick(PROJECTS)}]]. ${pick(LINES)}\n\nRead: [[${pick(names.filter(n => !/^20/.test(n)))}]].`);
+  for (let d = 0; d < 400; d++) if (d < 3 || r() < 0.62) add('Journal', iso(now - d * DAY), d, ['journal'], `Worked on [[${pick(PROJECTS)}]]. ${pick(LINES)}\n\nRead: [[${pick(names.filter(n => !/^20/.test(n)))}]].`);
   return out;
 }
 
@@ -47,7 +47,7 @@ function create(dir, now = Date.now()) {
     const d = path.join(tmp, n.dir); fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, n.name + '.md'), `---\ncreated: ${iso(now - n.age * DAY)}\nupdated: ${iso(now - n.upd * DAY)}\ntags: [${n.tags.join(', ')}]\n---\n${n.body}\n`);
   }
-  fs.writeFileSync(path.join(tmp, 'Home.md'), `---\ncreated: ${iso(now - 400 * DAY)}\nupdated: ${iso(now)}\ntags: [hot]\n---\nThis is a demo folder with invented notes. Use “open your own folder” at the bottom of the window to see your own.\n\nStart with [[Notes as a constellation]], [[Feedback loops]] or [[Weather station]].\n`);
+  fs.writeFileSync(path.join(tmp, 'Home.md'), `---\ncreated: ${iso(now - 400 * DAY)}\nupdated: ${iso(now)}\ntags: [hot]\n---\nThis is a demo folder with invented notes. Choose your own folder from the menu under the app name.\n\nStart with [[Notes as a constellation]], [[Feedback loops]] or [[Weather station]].\n`);
   fs.writeFileSync(path.join(tmp, 'Tasks.md'), `---\ncreated: ${iso(now - 90 * DAY)}\nupdated: ${iso(now)}\n---\nOpen tasks from any note show up in the app.\n\n${TASKS.map(([t, d]) => `- [ ] ${t}${d == null ? '' : ' 📅 ' + iso(now + d * DAY)}`).join('\n')}\n\nBack to [[Home]].\n`);
   try { fs.renameSync(tmp, dir); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); if (!fs.existsSync(dir)) throw e; } // another process was faster
 }

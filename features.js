@@ -260,7 +260,7 @@ async function loadMeta() {
 }
 function renderAskEmpty() {
   askFoot.classList.remove('show');
-  const asks = (A.meta && A.meta.asks) || [];
+  const seen = new Set(), asks = ((A.meta && A.meta.asks) || []).filter(a => { const k = String(a.q || '').trim().toLowerCase(); return k && !seen.has(k) && seen.add(k); });
   askBody.innerHTML = `<div class="empty">You first see, <b>which note fragments will go to the model</b>, and decide which ones to keep. Sources, author and period are under “adjust”. E-mails, phone numbers, accounts and passwords are hidden before sending.${A.meta && A.meta.err ? `<br><br>${esc(A.meta.err)}` : ''}</div>` +
     (asks.length ? '<div class="dh">Earlier questions</div>' + asks.map(a => `<button class="hq" data-q="${esc(a.q)}">${esc(a.q)}<small>${fmtShort(NV.dayOf(Date.parse(a.ts)))}${a.ok ? '' : ' · no answer'}</small></button>`).join('') : '');
 }

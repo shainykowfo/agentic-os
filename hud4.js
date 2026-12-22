@@ -57,7 +57,7 @@ function boot() {
   const hhmmss = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
   const hhmm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const wd = ts => WD[LANG()][new Date(ts).getDay()];
-  const dm = ts => { const d = new Date(ts); return `${wd(ts)} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`; };
+  const dm = ts => { const d = new Date(ts); if (LANG() === 'en') return `${wd(ts)} ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`; return `${wd(ts)} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`; };
   const ru = (n, a, b, c) => { const m = n % 10, k = n % 100; return m === 1 && k !== 11 ? a : m >= 2 && m <= 4 && (k < 12 || k > 14) ? b : c; };
   const pl = (n, a, b, c, e1, e2) => LANG() === 'en' ? (n === 1 ? e1 : e2) : ru(n, a, b, c);
   const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -324,7 +324,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
 
 {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'j4vault'; b.className = 'l-open';
-  b.textContent = APPN.demo ? 'Demo notes — open your own folder' : 'Change notes folder';
+  b.textContent = 'Change notes folder';
   b.onclick = () => window.nerve.pickVault();
   if (window.nerve && window.nerve.pickVault) status.insertBefore(b, status.querySelector('.sp').nextSibling);
 }
@@ -391,6 +391,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   function cell(k, val, sub, side, label) {
     const c = kpi.querySelector('[data-k="' + k + '"]'); if (!c) return;
     c.querySelector('.l-kpi-val').textContent = val;
+    c.classList.toggle('void', val === '—' || val === 'N/A');
     c.querySelector('.l-kpi-sub').textContent = sub || '';
     c.querySelector('.l-kpi-side').innerHTML = side;
     if (label) c.title = label; else c.removeAttribute('title');
@@ -464,7 +465,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     if (q7 && Number(q7.pct) >= 0) {
       const pr = S.PROBE && (S.PROBE.limits || []).find(x => x.agent === 'claude' && x.window === 'seven_day');
       const tA = Date.parse(q7.at || 0) || 0, tP = pr ? Date.parse(pr.fetchedAt || S.PROBE.at || 0) || 0 : 0;
-      if (tA >= tP) { const pct = Math.round(Number(q7.pct)); cell('claude', pct + '%', ageLbl(tA), bar(pct, pct >= 85 ? 'b-hot' : ''), 'Claude 7d ≈' + pct + '% · ' + (q7.src || '') + (tA ? ' · ' + new Date(tA).toLocaleString('en-US') : '')); return; }
+      if (tA >= tP) { if (tA && Date.now() - tA > 1728e5) { cell('claude', '—', '', '', 'Claude 7d: snapshot is older than two days'); return; } const pct = Math.round(Number(q7.pct)); cell('claude', pct + '%', ageLbl(tA), bar(pct, pct >= 85 ? 'b-hot' : ''), 'Claude 7d ≈' + pct + '% · ' + (q7.src || '') + (tA ? ' · ' + new Date(tA).toLocaleString('en-US') : '')); return; }
     }
     const P = S.PROBE;
     if (!P || !P.available) { cell('claude', 'N/A', '', tag('N/A', 'na', P && P.error || 'probe snapshot not found'), 'Claude 7d: no snapshot probe'); return; }
@@ -486,7 +487,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     const list = todayTasks(), n = list.length, first = dueList()[0];
     let s = hi + '. ';
     s += n ? n + ' ' + pl(n, 'task', 'tasks', 'tasks', 'task', 'tasks') : T('Nothing due today');
-    if (first) s += ', ' + T('next due') + ' — ' + dm(first.ts);
+    if (first) s += ', ' + T('next due') + '\u00a0' + dm(first.ts).replace(/ /g, '\u00a0');
     else s += ', ' + T('nothing due ahead');
     el.textContent = cut(s, 90);
     el.title = s;
@@ -554,7 +555,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     box.innerHTML = A.agents.slice(0, 6).map(a => {
       const q = a.quota || {}, [acls, glyph] = appOf(a);
       const one = (qq, lab) => {
-        if (!qq || !(Number(qq.pct) >= 0)) return '';
+        if (!qq || !(Number(qq.pct) >= 0) || (qq.at && Date.now() - Date.parse(qq.at) > 1728e5)) return '';
         const p = Math.max(0, Math.min(100, Math.round(Number(qq.pct))));
         return `<span class="l-q" title="${lab} ${p}% · ${qq.src || ''} ${qq.at ? hhmm(Date.parse(qq.at)) : ''}"><em>${lab}</em>${pill(p, p >= 85 ? 'hot' : '')}<span>${p}%</span></span>`;
       };
@@ -698,7 +699,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   tick();
 
   function setLang(l) {
-    l = l === 'en' ? 'en' : 'ru'; store('j4lang', l);
+    l = l === 'en' || (NV.D.app && !NV.D.app.personal) ? 'en' : 'ru'; store('j4lang', l);
     document.documentElement.lang = l;
     for (const b of langSw.querySelectorAll('[data-l]')) b.classList.toggle('on', b.dataset.l === l);
     for (const e of document.querySelectorAll('.j4root [data-i], #bToday[data-i]')) e.textContent = T(e.dataset.i);
@@ -943,14 +944,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     if (now - lastResume > 1000) { lastResume = now; reload(); }
   }
 
-  addEventListener('keydown', e => {
-    const typing = e.target && e.target.matches && e.target.matches('input,textarea');
-    if (e.key === 'Escape') { left.classList.remove('open'); right.classList.remove('open'); return; }
-    if (typing || innerWidth > 1000) return;
-    if (e.key === '[') { e.preventDefault(); left.classList.toggle('open'); right.classList.remove('open'); }
-    if (e.key === ']') { e.preventDefault(); right.classList.toggle('open'); left.classList.remove('open'); }
-  }, true);
-  addEventListener('resize', () => { if (innerWidth > 1000) { left.classList.remove('open'); right.classList.remove('open'); } fitScene(); });
+  addEventListener('resize', () => fitScene());
   document.addEventListener('visibilitychange', syncPause);
   addEventListener('blur', () => { blurred = true; syncPause(); });
   addEventListener('focus', () => { blurred = false; syncPause(); });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -340,7 +340,7 @@ const DAYMS = 86400000, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 
 const dayOf = ms => { const d = new Date(ms); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAYMS); };
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const fmtDay = d => { const x = new Date(d * DAYMS); return `${x.getUTCDate()} ${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
-const fmtShort = d => { const x = new Date(d * DAYMS); return `${String(x.getUTCDate()).padStart(2, '0')}.${String(x.getUTCMonth() + 1).padStart(2, '0')}.${String(x.getUTCFullYear()).slice(2)}`; };
+const fmtShort = d => { const x = new Date(d * DAYMS); if (document.documentElement.lang === 'en') return `${x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}${x.getUTCFullYear() === new Date().getFullYear() ? '' : ', ' + x.getUTCFullYear()}`; return `${String(x.getUTCDate()).padStart(2, '0')}.${String(x.getUTCMonth() + 1).padStart(2, '0')}.${String(x.getUTCFullYear()).slice(2)}`; };
 const R = A.rng(20261118);
 
 if (store.get('skin') !== 'g') { store.set('skin', 'g'); store.set('map', 'body'); store.set('body', 'full'); store.set('palette2', 'native'); }
@@ -780,7 +780,7 @@ let HZ = null, SBG = null, UNE = null, nebTex = null, FORMPOS = null;
 const NEB = {};
 function initUniLayers() {
   if (HZ) return;
-  HZ = layer(26000, { alpha: 0.24, tw: 0.22, order: 3, drift: 0.5 });
+  HZ = layer(56000, { alpha: 0.24, tw: 0.22, order: 3, drift: 0.5 });
   HZ.minCss = 0.8; HZ.p.visible = false;
   HZ.idx = new Int8Array(HZ.n); HZ.br = new Float32Array(HZ.n);
   for (let k = 0; k < HZ.n; k++) { HZ.seed[k] = R(); HZ.alpha[k] = 0.14 + 0.18 * R(); }
@@ -848,8 +848,9 @@ function paintNode(i) {
   if (S.body === 'brain' && kind(i) !== 'lobe') a = 0;
     if (iso >= 0 && n.zn !== iso) a *= ISOD;
     if (match && !match.has(i)) a *= 0.08;
-    let s = baseSize[i] * (ABS ? 1.9 : 1) * (starForm ? 0.85 : 1);
-  if (near) { if (i === sel) s *= 1.9; else if (near.has(i)) s *= 1.35; else a *= 0.28; }
+    const lit = starForm && match && match.size < 200 && match.has(i);
+    let s = baseSize[i] * (ABS ? 1.9 : 1) * (starForm ? 0.85 : 1) * (lit ? 2.2 : 1);
+  if (near) { if (i === sel) s *= 1.9; else if (near.has(i)) { if (near.size < 80) s *= 1.35; else if (starForm) a *= 0.7; } else a *= starForm ? 0.4 : 0.28; }
     if (i === hov) s *= 1.6;
     if (S.palette === 'tissue' && !near && !match && i !== hov) a *= GAL ? 0.9 : kind(i) === 'spine' ? 0.3 : 0.55;
     NL.alpha[i] = a; NL.size[i] = s;
@@ -877,6 +878,7 @@ function applyState() { try { kick(); } catch (e) {}
   DB.m.uniforms.uGain.value = S.body === 'full' && S.shell ? (focus ? 0.6 : 1) : 0;
   if (S.body === 'notes') { DBr.m.uniforms.uGain.value = 0; DN.m.uniforms.uGain.value = 0; }
   [DB, DN, DBr].forEach(L => { L.p.visible = L.m.uniforms.uGain.value > 0; });
+  if (HZ && universeOn) HZ.m.uniforms.uGain.value = (astroScene() ? 0.75 : 1) * (sel >= 0 || match ? 0.4 : 1);
   OL.p.visible = !brainOnly && !GAL && !ABS; PL.p.visible = !ABS;
   paintEdges(); paintArcsU(euKey); buildFocus(); tlSubset(); if (ABS) { EF.l.visible = false; EO.l.visible = false; }
   $('#tlInfo').innerHTML = `<b>${fmtShort(lo)} — ${fmtShort(hi)}</b><span>${vis} of ${N}</span>${match ? `<span style="color:var(--acc)">${esc(matchLabel)}: ${match.size}</span>` : ''}`;
@@ -891,15 +893,16 @@ const EU_IN = [], EU_X = [];
   for (let e = 0; e < E; e++) { const a = D.edges[2 * e], b = D.edges[2 * e + 1]; if (a === b) continue;
     if (nodes[a].zn === nodes[b].zn) { if (EU_IN.length < 9000 && c[a] < 3 && c[b] < 3) { c[a]++; c[b]++; EU_IN.push(a, b); } }
     else if ((x++ % 23) === 0 && EU_X.length < 360) EU_X.push(a, b); } }
-const EU_SEG = 10, EU = lines(EU_IN.length + EU_X.length / 2 * EU_SEG * 2 + 2, 0.55); EU.l.visible = false;
-let euKey = '';
+const EU_SEG = 10, EU = lines(EU_IN.length + EU_X.length / 2 * EU_SEG * 2 + 2 + 240 * EU_SEG * 2, 0.55); EU.l.visible = false;
+let euKey = '', euLen = new Float32Array(0), euMed = 1;
 function paintArcsU(formKey) {
   EU.l.visible = starForm && !stateMorph();
   if (!EU.l.visible) return;
   const P = NL.pos, at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
   const geo = formKey !== euKey; euKey = formKey;
+  if (geo) { euLen = new Float32Array(EU_IN.length / 2); for (let k = 0; k < euLen.length; k++) { const p = at(EU_IN[2 * k]), q = at(EU_IN[2 * k + 1]); euLen[k] = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); } euMed = [...euLen].sort((x, y) => x - y)[euLen.length >> 1] || 1; }
   let o = 0;
-  for (let e = 0; e < EU_IN.length; e += 2) { const a = EU_IN[e], b = EU_IN[e + 1], f = Math.min(NL.alpha[a], NL.alpha[b]) * (formKey === 'cortex' || formName0() === 'cortex' ? 0.13 : 0.3);
+  for (let e = 0; e < EU_IN.length; e += 2) { const a = EU_IN[e], b = EU_IN[e + 1], f = Math.min(1.15, 0.85 * euMed / (euLen[e / 2] || 1)) * Math.min(NL.alpha[a], NL.alpha[b]) * (formKey === 'cortex' || formName0() === 'cortex' ? 0.13 : 0.3);
     if (geo) { EU.pos.set(at(a), o * 3); EU.pos.set(at(b), o * 3 + 3); }
     for (let k = 0; k < 3; k++) { EU.col[o * 3 + k] = NL.col[a * 3 + k] * f; EU.col[o * 3 + 3 + k] = NL.col[b * 3 + k] * f; } o += 2; }
   if (formName0() !== 'cortex') for (let e = 0; e < EU_X.length; e += 2) { const a = EU_X[e], b = EU_X[e + 1], f = Math.min(NL.alpha[a], NL.alpha[b]) * 0.08, pa = at(a), pb = at(b);
@@ -909,6 +912,9 @@ function paintArcsU(formKey) {
       if (geo) { EU.pos.set(prev, o * 3); EU.pos.set(p, o * 3 + 3); }
       for (let k = 0; k < 3; k++) { EU.col[o * 3 + k] = (NL.col[a * 3 + k] * (1 - t0) + NL.col[b * 3 + k] * t0) * f * fade; EU.col[o * 3 + 3 + k] = (NL.col[a * 3 + k] * (1 - t1) + NL.col[b * 3 + k] * t1) * f * fade; }
       prev = p; o += 2; } }
+  if (sel >= 0) { const near = [...(nearSet || [])].filter(j => j !== sel).slice(0, 240), g = near.length > 60 ? 0.35 : 1, pa = at(sel);
+    for (const j of near) { const pb = at(j), L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]), cp = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2 + L * 0.16, (pa[2] + pb[2]) / 2 + L * 0.1], c = [NL.col[j * 3], NL.col[j * 3 + 1], NL.col[j * 3 + 2]];
+      let prev = pa; for (let s = 0; s < EU_SEG; s++) { const p = bez(pa, cp, pb, (s + 1) / EU_SEG); EU.pos.set(prev, o * 3); EU.pos.set(p, o * 3 + 3); for (let k = 0; k < 3; k++) { const v = (0.35 + c[k] * 0.65) * g; EU.col[o * 3 + k] = v; EU.col[o * 3 + 3 + k] = v; } prev = p; o += 2; } } }
   EU.g.setDrawRange(0, o); EU.dirty();
 }
 let stateMorph = () => false, formName0 = () => '';
@@ -1155,13 +1161,13 @@ function renderCard() {
   const n = nodes[sel], z = Z[n.zn], dir = n.p.includes('/') ? n.p.slice(0, n.p.lastIndexOf('/')) : 'root';
   const ps = D.pains.filter(p => p.node === sel), orgs = (n.o || []).filter(k => !(n.g || []).includes(O[k].name.replace(/^#/, ''))).map(k => `<span>${esc(O[k].name)}</span>`).join('');
   el.innerHTML = `<button class="x" title="Close (Esc)">×</button>
-    <div class="crumb"><i class="dot" style="background:${hex(ZC[n.zn])}"></i>${esc(z.name)} · ${esc(z.role)}</div>
+    <div class="crumb"><i class="dot" style="background:${hex(ZC[n.zn])}"></i>${esc(z.role)}</div>
     <h2>${esc(n.t)}</h2><div class="meta">${esc(dir)}</div>
     <div class="meta">${fmtDay(n.d)}${n.u && n.u !== n.d ? ' · updated ' + fmtDay(n.u) : ''} · ${n.w} words${n.a ? ' · written by an agent' : ''}${n.b ? ` · broken links: ${n.b}` : ''}</div>
     ${(n.g && n.g.length) || orgs ? `<div class="tags">${orgs}${(n.g || []).map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
     ${painHtml(ps)}
     <p class="ex">${esc(n.e || '—')}</p>
-    <div class="acts"><a class="btn pri" id="openObs" href="${obsUrl(n)}">Open in Obsidian</a></div>
+    <div class="acts"><button class="btn pri" type="button" id="cardRead">Read</button><a class="btn" id="openObs" href="${obsUrl(n)}" data-p="${esc(n.p)}">${D.app && D.app.obsidian === false && window.nerve && window.nerve.openNote ? 'Open file' : 'Open in Obsidian'}</a></div>
     ${listHtml('Links to', outs[sel])}${listHtml('Linked from', ins[sel])}`;
   el.classList.add('show');
   if (window.__nerveCard) window.__nerveCard(sel, el);
@@ -1534,7 +1540,7 @@ function fxTick(now, dt, dts = dt) {
   HOLO.m.uniforms.uTime.value = t; TUBES.m.uniforms.uTime.value = t; HOLO.mesh.visible = TUBES.mesh.visible = S.shell && S.body !== 'notes' && !GAL; if (BH.tick) BH.tick(dts); if (BH.m) { const s = project([0, 0, 0]), fu = FX.fin.uniforms, dist = camera.position.length(); if (s && dist > 1) { fu.uBc.value.set(s[0] / W, 1 - s[1] / H); fu.uBr.value = BH.m.uniforms.uRs.value / (2 * Math.tan(camera.fov * Math.PI / 360) * dist) * 0.995; fu.uAsp.value = W / H; fu.uTl.value = BH.m.uniforms.uTilt.value; } else fu.uBr.value = 0; } FX.fin.uniforms.uTime.value = RM.matches ? 0 : (now % 1000) / 1000;
   RIT.t += dt; FX.fin.uniforms.uRit.value = Math.min(1, RIT.t / 2.5); if (RIT.t < 2.5 && !SND.ritDone) SND.rit(RIT.t);
   const want = sel >= 0 ? 1 : 0, kc = RM.matches ? 1 : 1 - Math.exp(-dt * 6); FX.k += (want - FX.k) * kc;
-  const u = FX.focus.uniforms; u.uK.value = FX.k; u.uAsp.value = W / H; u.uPx.value.set(1 / (W * DPR), 1 / (H * DPR)); FX.focus.enabled = FX.k > 0.01;
+  const u = FX.focus.uniforms; u.uK.value = FX.k; u.uAsp.value = W / H; u.uPx.value.set(1 / (W * DPR), 1 / (H * DPR)); FX.focus.enabled = FX.k > 0.01 && !starForm;
   if (sel >= 0) { const s = project(NP(sel)); if (s) u.uC.value.set(s[0] / W, 1 - s[1] / H); }
   if (!FX.capped) fxDt += (dt - fxDt) * 0.05;
   if (fxDt > 0.021) { fxSlowT += dt; if (fxSlowT > 3 && FX.q > 0) { FX.q--; fxSlowT = 0; if (FX.q === 1) FX.bloom.enabled = false; else { window.__dprCap = 1; resize(); } } } else fxSlowT = 0;
@@ -1586,8 +1592,9 @@ addEventListener('focus', () => { blurred = false; kick(); }, { passive: true })
 addEventListener('keydown', e => { if (!e.target.matches || !e.target.matches('input,textarea')) lastIn = performance.now(); }, { passive: true });
 const COVER = '.uxm.show,#vw.show,#goal.show';
 let covered = false, coverT = 0;
+let hidden = false;
 function frame(now) {
-  if (document.hidden || (blurred && frames >= 2 && !drag && flyK <= 0 && !playing && RIT.t >= 2.5)) { asleep = true; return; }
+  if (document.hidden || hidden || (blurred && frames >= 2 && !drag && flyK <= 0 && !playing && RIT.t >= 2.5)) { asleep = true; return; }
   if (now - coverT > 250) { coverT = now; covered = !!document.querySelector(COVER); const calm = covered || !document.hasFocus(); if (calm !== frame.calm) { frame.calm = calm; document.documentElement.classList.toggle('calm', calm); } }
   const vs = frame.vs || 16.67, idleFor = now - lastAny;
   if (frame.pv) { const d = now - frame.pv; if (d > 3 && d < 40) frame.vs = vs + (d - vs) * 0.05; } frame.pv = now;
@@ -1645,7 +1652,7 @@ function highlight(ids, label, fly) {
   if (fly && ids.length) {
     const c = ids.reduce((m, i) => [m[0] + nodes[i].x / ids.length, m[1] + nodes[i].y / ids.length, m[2] + nodes[i].z / ids.length], [0, 0, 0]);
     const sp = Math.max(...ids.map(i => Math.hypot(nodes[i].x - c[0], nodes[i].y - c[1], nodes[i].z - c[2])));
-    flyTo({ tx: c[0], ty: c[1], tz: c[2], r: Math.min(30, Math.max(5, sp * 2.6)) });
+    if (!starForm) flyTo({ tx: c[0], ty: c[1], tz: c[2], r: Math.min(30, Math.max(5, sp * 2.6)) });
   }
 }
 function setRange(a, b) { stopPlay(); lo = Math.max(minD, Math.min(a, maxD - 1)); hi = Math.min(maxD, Math.max(b, lo + 1)); drawTL(); applyState(); }
@@ -1678,6 +1685,7 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
   const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])];
   let spineIdx = null, lobeIdx = null;
   function contentBox() {
+    if (universeOn && UNI.box) return UNI.box;
     if (ABS) return bboxOf(FORMPOS[formName] || NL.pos);
     if (formName === 'body') return bboxOf(DB.pos);
     if (!spineIdx) { spineIdx = []; lobeIdx = []; for (let i = 0; i < N; i++) { if (kind(i) === 'spine' || kind(i) === 'lobe') spineIdx.push(i); if (kind(i) === 'lobe') lobeIdx.push(i); } }
@@ -1688,10 +1696,10 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
     if (!FIT) return;
     const r = rectOf(FIT); if (r.w < 40 || r.h < 40) return;
     fitBox = r;
-    canvas.style.clipPath = `inset(${Math.max(0, r.y + 1)}px ${Math.max(0, W - r.x - r.w + 1)}px ${Math.max(0, H - r.y - r.h + 1)}px ${Math.max(0, r.x + 1)}px round 15px)`;
+    canvas.style.clipPath = document.documentElement.classList.contains('j5') ? '' : `inset(${Math.max(0, r.y + 1)}px ${Math.max(0, W - r.x - r.w + 1)}px ${Math.max(0, H - r.y - r.h + 1)}px ${Math.max(0, r.x + 1)}px round 15px)`;
     camera.setViewOffset(W, H, -(r.x + r.w / 2 - W / 2), -(r.y + r.h / 2 - H / 2), W, H); camera.updateProjectionMatrix();
     const b = contentBox(), cw = b[3] - b[0], ch = b[4] - b[1], cd = b[5] - b[2];
-    const tan = Math.tan(camera.fov * Math.PI / 360), pad = 24 + (ABS ? 28 : 12), ask = 46, dock = FIT.querySelector('.l-dock') ? 62 : 0;
+    const tan = Math.tan(camera.fov * Math.PI / 360), pad = 24 + (ABS ? 28 : 12), ask = 58, dock = FIT.querySelector('.l-dock') ? 62 : 0;
     const fitH = (ch * H) / (2 * tan * Math.max(40, r.h - 2 * pad - ask - dock)), fitW = (Math.max(cw, ABS ? cd * 0.6 : cw) * H) / (2 * tan * Math.max(40, r.w - 2 * pad));
     const base = Math.max(fitH, fitW) * 1.04 + cd * 0.5, dist = universeOn ? base * 0.93 : formName === 'cortex' ? base * 0.86 : base;
     const v = { tx: (b[0] + b[3]) / 2, ty: (b[1] + b[4]) / 2 - ((ask - dock) / 2) * (2 * tan * dist) / H, tz: (b[2] + b[5]) / 2, r: dist };
@@ -1723,37 +1731,53 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
     const ball = (list, R, jit) => list.forEach((i, j) => { const m = list.length, y = 1 - (j + 0.5) / m * 2, rr = Math.sqrt(1 - y * y), a = j * 2.39996, r = R * (1 + gauss() * jit); P[i * 3] = Math.cos(a) * rr * r; P[i * 3 + 1] = y * r; P[i * 3 + 2] = Math.sin(a) * rr * r; });
     if (name === 'universe') {
       initUniLayers();
-      const anchors = [[0.02, 0.40, 0.2], [0.62, -0.02, -0.8], [1.05, -1.02, 0.9], [-0.46, -0.86, -0.4],
-        [-0.66, 0.40, 0.5], [-0.48, -0.06, -0.7], [-0.18, 0.78, 0.3], [0.82, 0.52, -0.2],
-        [-0.84, -0.28, 0.8], [0.86, -0.44, -0.5]];
+      const asp = fitBox ? Math.max(1.05, Math.min(2.3, fitBox.w / Math.max(1, fitBox.h))) : 1.7, HY = 4.3, HX = HY * asp, K = zonesBig.length;
+      const raw = zonesBig.map(z => Math.pow(zoneCount[z] / N, 0.42)), k0 = Math.sqrt(0.30 * 4 * HX * HY / (Math.PI * raw.reduce((q, v) => q + v * v, 0)));
+      const rad = raw.map(v => Math.max(0.55, Math.min(2.25, v * k0))), C = zonesBig.map((_, k) => { const t = Math.sqrt((k + 0.35) / K), a = k * 2.39996 + 0.9; return [Math.cos(a) * t * HX * 0.86, Math.sin(a) * t * HY * 0.86]; });
+      for (let it = 0; it < 420; it++) {
+        const cool = 1 - it / 420;
+        for (let i = 0; i < K; i++) {
+          C[i][0] -= C[i][0] * 0.006 * cool; C[i][1] -= C[i][1] * 0.010 * cool;
+          for (let j = i + 1; j < K; j++) {
+            let dx = C[j][0] - C[i][0], dy = C[j][1] - C[i][1]; const d = Math.hypot(dx, dy * 1.12) || 1e-3, want = (rad[i] + rad[j]) * 1.16 + 0.35;
+            if (d >= want) continue;
+            const f = (want - d) / d * 0.5, wi = rad[j] / (rad[i] + rad[j]);
+            dx *= f; dy *= f; C[i][0] -= dx * wi; C[i][1] -= dy * wi; C[j][0] += dx * (1 - wi); C[j][1] += dy * (1 - wi);
+          }
+          C[i][0] = Math.max(-HX + rad[i], Math.min(HX - rad[i], C[i][0])); C[i][1] = Math.max(-HY + rad[i], Math.min(HY - rad[i], C[i][1]));
+        }
+      }
+      const G2 = {};
+      const star = (g, spread) => {
+        const u = rgF(), halo = rgF() > 0.94, bulge = rgF() < 0.24;
+        const rr = g.r * (bulge ? 0.34 * Math.pow(u, 0.7) : halo ? 0.9 + 0.65 * u : 0.14 + 0.98 * Math.pow(u, 0.72));
+        const a = (bulge || halo ? rgF() * 6.2831853 : (rgF() < 0.5 ? 0 : Math.PI) + g.wind * Math.log(1 + 3.2 * rr / g.r) + gauss() * (2.5 + spread)) + g.phase;
+        const lx = Math.cos(a) * rr, lz = Math.sin(a) * rr, ly = gauss() * g.r * (bulge ? 0.5 : 0.16 + spread * 0.1);
+        const y1 = ly * g.ct - lz * g.st, z1 = ly * g.st + lz * g.ct;
+        return [g.c[0] + lx * g.cr - y1 * g.sr, g.c[1] + lx * g.sr + y1 * g.cr, g.c[2] + z1 * 0.8, rr / g.r];
+      };
+      UNI.box = [1e9, 1e9, -2, -1e9, -1e9, 2];
       zonesBig.forEach((z, k) => {
-        const a = anchors[k % anchors.length], j = k >= anchors.length ? 1.6 : 0.18;
-        const cx = a[0] * 7.4 + (rgF() - 0.5) * j, cy = a[1] * 3.8 + (rgF() - 0.5) * j, cz = a[2] + (rgF() - 0.5) * 1.2;
-        const r = 0.42 + 0.24 * Math.sqrt(zoneCount[z] / 100);
+        const r = rad[k], cx = C[k][0], cy = C[k][1], cz = (rgF() - 0.5) * 1.6, tilt = 0.75 + rgF() * 0.5, roll = (rgF() - 0.5) * 1.5;
         UNI.c[z] = [cx, cy, cz]; UNI.r[z] = r;
-        const tilt = 0.5 + rgF() * 0.7, spin = rgF() * 6.2831853, ct = Math.cos(tilt), st = Math.sin(tilt), cs = Math.cos(spin), ss = Math.sin(spin);
-        byZone[z].forEach(i => {
-          const halo = rgF() > 0.93, rad = r * (halo ? 1.1 + 0.5 * rgF() : 0.08 + 1.05 * Math.pow(rgF(), 0.8)), a = rgF() * 6.2831853;
-          const lx = Math.cos(a) * rad, lz = Math.sin(a) * rad * 0.62, ly = gauss() * r * (halo ? 0.7 : 0.32 * (1.15 - rad / r * 0.6));
-          const x1 = lx * cs - lz * ss, z1 = lx * ss + lz * cs, y1 = ly * ct - z1 * st, z2 = ly * st + z1 * ct;
-          P[i * 3] = cx + x1 * 1.25; P[i * 3 + 1] = cy + y1; P[i * 3 + 2] = cz + z2;
-        });
+        UNI.box = [Math.min(UNI.box[0], cx - r), Math.min(UNI.box[1], cy - r * 0.95), -2, Math.max(UNI.box[3], cx + r), Math.max(UNI.box[4], cy + r * 0.95), 2];
+        const g = G2[z] = { c: UNI.c[z], r, wind: 2.1 + rgF() * 0.9, phase: rgF() * 6.2831853, ct: Math.cos(tilt), st: Math.sin(tilt), cr: Math.cos(roll), sr: Math.sin(roll) };
+        byZone[z].forEach(i => { const p = star(g, 0); P[i * 3] = p[0]; P[i * 3 + 1] = p[1]; P[i * 3 + 2] = p[2]; });
         const n = nebula(z);
-        n.wide.position.set(cx, cy, cz - 0.35); n.wide.scale.set(r * 4.6, r * 3.6, 1);
-        n.core.position.set(cx, cy, cz - 0.25); n.core.scale.set(r * 2.0, r * 1.6, 1);
+        n.wide.position.set(cx, cy, cz - 0.35); n.wide.scale.set(r * 4.4, r * 3.8, 1);
+        n.core.position.set(cx, cy, cz - 0.25); n.core.scale.set(r * 1.7, r * 1.5, 1);
       });
       paintNeb();
       const maxR = Math.max(...zonesBig.map(z => UNI.r[z]));
       let hq = 0;
       while (hq < HZ.n) {
         const z = zonesBig[Math.floor(rgF() * zonesBig.length)];
-        if (rgF() > Math.pow(UNI.r[z] / maxR, 1.4)) continue;
-        const c = UNI.c[z], r = UNI.r[z] * (0.6 + 0.9 * rgF());
-        HZ.pos[hq * 3] = c[0] + (rgF() + rgF() + rgF() - 1.5) * r * 1.5;
-        HZ.pos[hq * 3 + 1] = c[1] + (rgF() + rgF() + rgF() - 1.5) * r * 1.1;
-        HZ.pos[hq * 3 + 2] = c[2] + (rgF() + rgF() + rgF() - 1.5) * r * 1.3;
-        HZ.idx[hq] = z; HZ.br[hq] = 0.35 + 0.65 * Math.pow(rgF(), 0.6);
-        HZ.size[hq] = 0.010 + 0.024 * Math.pow(rgF(), 2);
+        if (rgF() > Math.pow(UNI.r[z] / maxR, 1.7)) continue;
+        const far = rgF() > 0.95, p = star(G2[z], 1.2), c = UNI.c[z];
+        if (far) { p[0] = c[0] + gauss() * UNI.r[z] * 7; p[1] = c[1] + gauss() * UNI.r[z] * 5; p[2] = c[2] + gauss() * 4; }
+        HZ.pos[hq * 3] = p[0]; HZ.pos[hq * 3 + 1] = p[1]; HZ.pos[hq * 3 + 2] = p[2];
+        HZ.idx[hq] = z; HZ.br[hq] = far ? 0.25 : Math.max(0.12, 1 - 0.75 * p[3]) * (0.45 + 0.55 * rgF());
+        HZ.size[hq] = 0.008 + 0.022 * Math.pow(rgF(), 3);
         hq++;
       }
       HZ.dirty('position', 'aSize'); paintHaze();
@@ -1950,13 +1974,21 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
       if (cx && NL.pos[i * 3 + 2] > 0) { mx += s[0]; my += s[1]; mn++; }
     }
     if (!n) { l.el.style.display = 'none'; return; }
+    if (universeOn && UNI.c[l.zone]) {
+      const c = UNI.c[l.zone], a = project(c), b = project([c[0], c[1] + UNI.r[l.zone] * 0.98, c[2]]); if (a && b) { x0 = x1 = a[0]; y0 = a[1] - Math.abs(a[1] - b[1]); l.low = a[1] + Math.abs(a[1] - b[1]) + 16; }
+    }
     if (cx && mn) { x0 = x1 = mx / mn; y0 = my / mn; }
     const bx = fitBox ? fitBox.x : 0, bw = fitBox ? fitBox.w : innerWidth, by = fitBox ? fitBox.y : 0;
     const x = Math.max(bx + 64, Math.min(bx + bw - 64, (x0 + x1) / 2));
     const y = Math.max(by + 18, y0 - 2);
     if (fitBox && (y0 < by || y > by + fitBox.h - 74 || x1 < bx || x0 > bx + bw)) { l.el.style.display = 'none'; return; }
-    l.el.style.display = ''; l.el.style.transform = `translate(${x | 0}px,${y | 0}px)`;
+    l.el.style.display = '';
+    const w = l.w || (l.w = l.el.firstChild.offsetWidth + 14), free = yy => !busy.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - yy) < 20);
+    const yy = free(y) ? y : l.low && l.low < by + (fitBox ? fitBox.h : innerHeight) - 74 && free(l.low) ? l.low : null;
+    if (yy == null) { l.el.style.display = 'none'; return; }
+    busy.push([x, yy, w]); l.el.style.transform = `translate(${x | 0}px,${yy | 0}px)`;
   }
+  const busy = [];
   window.__j4tick = dt => {
     if (morph) {
       EA.l.visible = false; EU.l.visible = false;
@@ -1970,6 +2002,7 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
       for (let k = calls.length - 1; k >= 0; k--) { const c = calls[k]; if (now > c.until) { c.el.remove(); calls.splice(k, 1); } }
       calls.forEach((c, k) => place(c.el, [NL.pos[c.i * 3], NL.pos[c.i * 3 + 1], NL.pos[c.i * 3 + 2]], 34 + k * 6, -26 - k * 22));
     }
+    busy.length = 0;
     if (labs.length && !morph) labs.forEach(l => { if (l.area) placeArea(l); else place(l.el, l.p, 0, 0); });
     else if (morph) labs.forEach(l => { l.el.style.display = 'none'; });
   };
@@ -1990,7 +2023,7 @@ for (const k of ['view', 'select', 'selectOrgan', 'highlight', 'clearAll', 'setR
     const L = old.length ? old : nodes.map((_, i) => i); if (!L.length) return -1;
     const i = L[Math.floor(Math.random() * L.length)]; select(i, true); callout({ path: nodes[i].p, label: nodes[i].t, ttl: 7000 }); return i;
   }
-  Object.assign(window.__nerve, { grow, surprise, playing: () => playing, theme, fitTo, callout, form, labels, areas, area, formPreview, zoneHex, relabel: () => paintLabels(true), formName: () => formName, themeName: () => themeName, kick, touch: () => { idle = 0; kick(); },
+  Object.assign(window.__nerve, { cover: on => { hidden = !!on; if (!hidden) kick(); }, sel: () => sel, nbr, outs, ins, deg, grow, surprise, playing: () => playing, theme, fitTo, callout, form, labels, areas, area, formPreview, zoneHex, relabel: () => paintLabels(true), formName: () => formName, themeName: () => themeName, kick, touch: () => { idle = 0; kick(); },
     dbg: () => zonesBig.map(z => {
       const L = byZone[z]; let x = 0, y = 0, zz = 0, sx = 0, sy = 0, n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const i of L) { x += NL.pos[i * 3]; y += NL.pos[i * 3 + 1]; zz += NL.pos[i * 3 + 2];

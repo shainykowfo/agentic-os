@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, shell, Tray, Menu, Notification, nativeImage, globalShortcut, screen, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, shell, Tray, Menu, Notification, nativeImage, globalShortcut, screen, ipcMain, dialog, safeStorage } = require('electron');
 const path = require('path'), fs = require('fs'), http = require('http'), { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const RT = app.isPackaged ? path.join(app.getPath('appData'), 'Agentic OS') : path.join(ROOT, '.runtime');
@@ -33,7 +33,20 @@ function startServer() {
     setTimeout(startServer, crashes.length <= 5 ? 800 : 15000);
   });
 }
-startServer();
+const TDF = path.join(process.env.NERVE_DATA, 'todoist.key');
+const todoistKey = () => { if (!nodeEnv.TODOIST_TOKEN) try { nodeEnv.TODOIST_TOKEN = safeStorage.decryptString(fs.readFileSync(TDF)); } catch (e) {} };
+app.whenReady().then(() => { todoistKey(); startServer(); });
+ipcMain.handle('nerve:todoist', async (e, token) => {
+  token = String(token || '').trim(); if (!/^[\w-]{20,200}$/.test(token)) return { error: 'This does not look like a token for Todoist' };
+  if (!safeStorage.isEncryptionAvailable()) return { error: 'The system cannot encrypt the token, so it was not saved' };
+  try {
+    const r = await fetch('https://api.todoist.com/api/v1/tasks?limit=1', { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return { error: r.status === 401 || r.status === 403 ? 'Todoist did not accept this token' : 'Todoist answered ' + r.status };
+  } catch (x) { return { error: 'No connection to Todoist' }; }
+  fs.mkdirSync(path.dirname(TDF), { recursive: true }); fs.writeFileSync(TDF, safeStorage.encryptString(token));
+  nodeEnv.TODOIST_TOKEN = token; crashes = []; srv.kill();
+  return { ok: true };
+});
 app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => {
   quitting = true;
@@ -71,6 +84,10 @@ async function load() {
 ipcMain.handle('nerve:pick-folder', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Project folder for agents', properties: ['openDirectory', 'createDirectory'] });
   return r && !r.canceled && r.filePaths && r.filePaths[0] ? r.filePaths[0] : null;
+});
+ipcMain.handle('nerve:open-note', async (e, p) => {
+  try { const L = require('../lib.js'), f = path.join(L.VAULT, L.safeRel(p)); if (!/\.md$/i.test(f) || !fs.statSync(f).isFile()) return { error: 'The file does not exist' };
+    const r = await shell.openPath(f); return r ? { error: r } : { ok: true }; } catch (x) { return { error: x.message }; }
 });
 ipcMain.handle('nerve:pick-vault', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Folder with notes (.md)', properties: ['openDirectory'] });
@@ -132,7 +149,7 @@ function capPost(body) {
     const q = http.request({ host: '127.0.0.1', port: PORT, path: '/api/capture', method: 'POST', headers: {
       host: `localhost:${PORT}`, 'content-type': 'application/json', 'x-nerve-token': capToken(), 'content-length': Buffer.byteLength(body) } }, r => {
       let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d);
-      r.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) {} ok({ status: r.statusCode, error: j && j.error }); });
+      r.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) {} ok({ status: r.statusCode, error: j && j.error, data: j }); });
     });
     q.on('error', bad); q.setTimeout(8000, () => q.destroy(new Error('the server did not answer'))); q.end(body);
   });
@@ -149,7 +166,7 @@ async function saveCap() {
     if (r.status === 200) {
       closeCap();
       if (win && !win.isDestroyed() && win.isVisible() && !win.isMinimized()) {
-        try { win.webContents.executeJavaScript('window.__nerveUI && window.__nerveUI.toast(' + JSON.stringify('Saved to Inbox') + ')'); } catch (e) {}
+        try { win.webContents.executeJavaScript('window.__nervePalette && window.__nervePalette.saved(' + JSON.stringify(r.data || {}) + ')'); } catch (e) {}
       }
     } else capErr(r.error || ('HTTP ' + r.status));
   } catch (e) { capErr(e.message || 'not saved'); }
@@ -240,7 +257,7 @@ function tick() {
 }
 app.whenReady().then(() => {
   if (!process.env.NERVE_FPS) {
-if (updater.start({ repo: 'shainykowfo/agentic-os', publicKey: 'MCowBQYDK2VwAyEAEwQ9KwxzwVwMTHts0aHH0Uj6EG4roOhaC/UOPm9G7Es=', dir: RT, onStatus: onUpdate })) return;
+if (updater.start({ repo: 'shainykowfo/agentic-os', repoId: 1506901891, publicKey: 'MCowBQYDK2VwAyEAEwQ9KwxzwVwMTHts0aHH0Uj6EG4roOhaC/UOPm9G7Es=', dir: RT, onStatus: onUpdate })) return;
     const glyph = process.platform === 'darwin' ? icon().resize({ width: 16, height: 16 }) : icon();
     if (process.platform === 'darwin') glyph.setTemplateImage(true);
     try { tray = new Tray(glyph); tray.setToolTip(CFG.name); tray.on('click', showWin); buildMenu(); } catch (e) {}

@@ -304,17 +304,17 @@ const data = {
     return o;
   }),
   edges, spine, pains, feed, orphans,
-  app: { name: CFG.name, short: CFG.short, brand: CFG.brand, demo: CFG.demo, personal: CFG.personal, home: 'Overview' },
+  app: { name: CFG.name, short: CFG.short, brand: CFG.brand, demo: CFG.demo, personal: CFG.personal, obsidian: fs.existsSync(path.join(VAULT, '.obsidian')), home: 'Overview' },
   zones: A.ZONES.map(z => ZNAMES[z.id] || null), organs: A.ORGANS.map(({ id, name, sub, pos, color }) => ({ id, name, sub, pos, color })),
 };
-const css4 = ['hud4.css', 'panels4.css', 'candy.css', 'calm.css', 'astro.css'].filter(f => fs.existsSync(path.join(HERE, f)))
+const css4 = ['hud4.css', 'panels4.css', 'candy.css', 'calm.css', 'astro.css', 'shell.css'].filter(f => fs.existsSync(path.join(HERE, f)))
   .map(f => fs.readFileSync(path.join(HERE, f), 'utf8')).join(String.fromCharCode(10)).replace(/<\/style/gi, '<\\/style');
 const cssPal = fs.existsSync(path.join(HERE, 'palette.css')) ? String.fromCharCode(10) + fs.readFileSync(path.join(HERE, 'palette.css'), 'utf8').replace(/<\/style/gi, '<\\/style') : '';
 const tpl = fs.readFileSync(path.join(HERE, 'viewer.html'), 'utf8').split('</head>')
   .join((css4 || cssPal ? '<style id="j4css">' + css4 + cssPal + '</style>' : '') + '</head>');
 const three = fs.readFileSync(path.join(HERE, 'vendor', 'three.r170.bundle.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 const anat = fs.readFileSync(path.join(HERE, 'anatomy.js'), 'utf8');
-const UX = ['voice.js', 'palette.js', 'hud4.js', 'ux.js', 'gest.js'];
+const UX = ['voice.js', 'palette.js', 'hud4.js', 'notes.js', 'shell.js', 'ux.js', 'gest.js'];
 const uxjs = UX.filter(f => fs.existsSync(path.join(HERE, f))).map(f => fs.readFileSync(path.join(HERE, f), 'utf8')).join(String.fromCharCode(10)).replace(/<\/script/gi, '<\\/script');
 const feats = fs.readFileSync(path.join(HERE, 'features.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 const json = JSON.stringify(data).replace(/</g, '\\u003c');

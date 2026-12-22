@@ -53,14 +53,28 @@ async function download(url, file) {
   try { for await (const chunk of response.body) fs.writeSync(out, chunk); } finally { fs.closeSync(out); }
 }
 
+// GitHub names can change: when the saved address stops working, the repository id gives the current one.
+async function releases() {
+  const read = async (repo) => {
+    const base = `https://github.com/${repo}/releases`;
+    const response = await net.fetch(`${base}/latest/download/update.json`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { base, manifest: openManifest(await response.text(), options.publicKey) };
+  };
+  try { return await read(options.repo); } catch (error) {
+    if (!options.repoId) throw error;
+    const response = await net.fetch(`https://api.github.com/repositories/${options.repoId}`, { cache: 'no-store' }).catch(() => null);
+    const repo = response && response.ok ? (await response.json()).full_name : null;
+    if (!repo || repo === options.repo) throw error;
+    return read(repo);
+  }
+}
+
 async function check() {
   if (!options || ['checking', 'downloading', 'ready'].includes(status.state)) return status;
   set({ state: 'checking' });
   try {
-    const base = `https://github.com/${options.repo}/releases`;
-    const response = await net.fetch(`${base}/latest/download/update.json`, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const manifest = openManifest(await response.text(), options.publicKey);
+    const { base, manifest } = await releases();
     const file = manifest.files[target()];
     if (!file || !newer(manifest.version, app.getVersion())) { set({ state: 'latest', version: null }); return status; }
     set({ state: 'downloading', version: manifest.version });

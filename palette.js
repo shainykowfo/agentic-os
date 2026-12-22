@@ -4,12 +4,13 @@
 const KEEP = 5, RECENT_KEY = 'nerve2.palette.recent';
 const EN = {
   'Commands': 'Commands', 'command': 'command', 'note': 'note', 'recent': 'recent',
-  'Command, ?note, Enter': 'Command, ?note, Enter', '? — search notes': '? — search notes',
+  'Find a note, run a command, ask a question': 'Find a note, run a command, ask a question', '? searches notes only': '? searches notes only',
   'Enter — save to Inbox': 'Enter — save to Inbox', 'Nothing found': 'Nothing found',
   'Type text after ?': 'Type text after ?', 'searching…': 'searching…', 'Saved to Inbox': 'Saved to Inbox',
   'Failed': 'Failed', 'no server': 'no server', 'No focus step': 'No focus step',
   'Done': 'Done', 'Skipped': 'Skipped', 'Opening…': 'Opening…', 'Voice is in the chat': 'Voice is in the chat',
-  'NY open is unavailable': 'NY open is unavailable', 'Thought': 'Thought', 'now': 'now'
+  'Notes': 'Notes', 'Ask your notes': 'Ask your notes', 'Open': 'Open', 'read': 'read',
+  'NY open is unavailable': 'NY open is unavailable', 'Thought': 'Thought', 'Undo': 'Undo', 'Removed from Inbox': 'Removed from Inbox', 'now': 'now'
 };
 const T = s => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? (EN[s] || s) : s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,6 +31,8 @@ function fuzzy(q, s) {
   }
   return 40 - gaps * 3;
 }
+
+const strong = (q, c) => norm(q).split(' ').filter(Boolean).every(t => [c.title_ru, c.title_en, c.id].filter(Boolean).some(s => norm(s).includes(t)));
 
 const recentPush = (arr, id, keep = KEEP) => [id].concat((Array.isArray(arr) ? arr : []).filter(x => x !== id)).slice(0, keep);
 
@@ -71,6 +74,12 @@ const api = (u, b) => { const U = ui(); return U && U.api ? U.api(u, b) : Promis
 const toast = t => { const U = ui(); if (U && U.toast) U.toast(t, null, null, 3200); };
 const fail = e => toast(T('Failed') + ': ' + String((e && e.message) || e).slice(0, 160));
 
+function saved(r) {
+  const U = ui(); if (!U || !U.toast) return;
+  if (!r || !r.line) { toast(T('Saved to Inbox')); return; }
+  U.toast(T('Saved to Inbox'), T('Undo'), () => api('/api/capture/undo', { line: r.line }).then(() => toast(T('Removed from Inbox'))).catch(fail), 7000);
+}
+
 function openChat() {
   const c = window.__nerveChatUi;
   if (c && c.open) { c.open(); return; }
@@ -80,7 +89,8 @@ function askJarvis() { openChat(); const i = $('#j4askq'); if (i) { try { i.focu
 function briefing() { const b = $('#j4briefBtn'); if (b) b.click(); }
 function agentsPanel() {
   const right = $('#j4right'); if (!right) return;
-  if (window.innerWidth <= 1000) { right.classList.add('open'); const f = right.querySelector('[data-ag]'); if (f) f.focus(); return; }
+  if (window.__nerveShell) window.__nerveShell.panel(true);
+  if (window.innerWidth < 1200) { const f = right.querySelector('[data-ag]'); if (f) f.focus(); return; }
   const m = $('#j4agMod'); if (!m) return;
   if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest' });
   m.classList.add('j4pal-flash');
@@ -141,7 +151,7 @@ function mount() {
   box.innerHTML = '<div class="j4pal-box" role="dialog" aria-modal="true" aria-label="' + esc(T('Commands')) + '">'
     + '<div class="j4pal-in"><input id="j4palq" type="text" role="combobox" aria-expanded="true" aria-controls="j4palList" aria-autocomplete="list" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>'
     + '<ul id="j4palList" role="listbox" aria-label="' + esc(T('Commands')) + '"></ul>'
-    + '<div class="j4pal-ft"><span>↑↓</span><span>Enter</span><span>Esc</span><span class="j4pal-tip">' + esc(T('? — search notes')) + '</span></div></div>';
+    + '<div class="j4pal-ft"><span>↑↓</span><span>Enter ' + esc(T('Open').toLowerCase()) + '</span><span>Shift Enter ' + esc(T('read')) + '</span><span class="j4pal-tip">' + esc(T('? searches notes only')) + '</span></div></div>';
   document.body.appendChild(box);
   const input = box.querySelector('#j4palq'), list = box.querySelector('#j4palList');
   const S = state = { open: false, mode: 'cmd', pi: 0, items: [], notes: [], noteBusy: false, noteSeq: 0, qWas: '', touched: false, agentsLoaded: false, openPal: null };
@@ -158,15 +168,23 @@ function mount() {
       if (!S.items.length) html = '<li class="j4pal-hint" role="presentation">' + esc(S.noteBusy ? T('searching…') : (parseQuery(input.value).text ? T('Nothing found') : T('Type text after ?'))) + '</li>';
     } else {
       const r = rank(input.value, CMDS.concat(agentCmds()), loadRecent());
-      S.items = r.list.map((c, k) => ({
+      const cmd = (c, k) => ({
         title: en ? c.title_en : c.title_ru,
         sub: k < r.recentCount ? T('recent') : (c.keys || T('command')),
         run: () => runCmd(c)
-      }));
+      });
+      const q = input.value.trim(), N = window.__nerveNotes;
+      if (q.length < 2 || !N || !N.search) S.items = r.list.map(cmd);
+      else {
+        const sure = r.list.filter(c => strong(q, c)), notes = N.search(q, 8);
+        S.items = (sure.length || notes.length ? sure.slice(0, 5) : r.list).map(cmd)
+          .concat(notes.map((n, k) => ({ title: n.title, sub: n.sub, dot: n.color, group: k ? '' : T('Notes'), note: n, run: read => openNote(n, read) })));
+        if (norm(q).length > 2) S.items.push({ title: T('Ask your notes') + ': ' + q, sub: '', group: ' ', run: () => { closePal(); if (N.ask) N.ask(q); } });
+      }
     }
     if (S.pi > S.items.length - 1) S.pi = Math.max(0, S.items.length - 1);
     if (S.items.length) {
-      html = S.items.map((x, k) => '<li role="option" id="j4palI' + k + '" data-k="' + k + '" aria-selected="' + (k === S.pi) + '"><b>' + esc(x.title) + '</b><small>' + esc(x.sub || '') + '</small></li>').join('');
+      html = S.items.map((x, k) => (x.group ? '<li class="j4pal-gr" role="presentation">' + esc(x.group.trim()) + '</li>' : '') + '<li role="option" id="j4palI' + k + '" data-k="' + k + '" aria-selected="' + (k === S.pi) + '">' + (x.dot ? '<i style="background:' + esc(x.dot) + '"></i>' : '') + '<b>' + esc(x.title) + '</b><small>' + esc(x.sub || '') + '</small></li>').join('');
     } else if (S.mode === 'cmd') {
       html = '<li class="j4pal-hint" role="presentation">' + esc(T('Nothing found')) + '</li>';
     }
@@ -176,9 +194,10 @@ function mount() {
     input.setAttribute('aria-activedescendant', S.items.length ? 'j4palI' + S.pi : '');
   }
 
-  function openNote(n) {
-    const N = window.__nerve;
+  function openNote(n, read) {
+    const N = window.__nerve, sh = window.__nerveShell;
     closePal();
+    if (sh && (read || sh.current() === 'notes')) { sh.view('notes', n.i); return; }
     if (N && typeof N.select === 'function') N.select(n.i, true);
   }
 
@@ -190,7 +209,7 @@ function mount() {
   }
 
   function startCaptureMode() {
-    S.mode = 'capture'; S.pi = 0; S.notes = []; S.noteBusy = false;
+    S.mode = 'capture'; box.classList.add('cap'); S.pi = 0; S.notes = []; S.noteBusy = false;
     input.value = ''; input.placeholder = T('Thought');
     render();
     input.focus();
@@ -224,10 +243,10 @@ function mount() {
   }
 
   function openPal() {
-    S.open = true; S.mode = 'cmd'; S.pi = 0; S.notes = []; S.noteBusy = false;
+    S.open = true; S.mode = 'cmd'; box.classList.remove('cap'); S.pi = 0; S.notes = []; S.noteBusy = false;
     box.hidden = false;
     document.documentElement.classList.add('j4pal-on');
-    input.value = ''; input.placeholder = T('Command, ?note, Enter');
+    input.value = ''; input.placeholder = T('Find a note, run a command, ask a question');
     render();
     input.focus();
     if (!S.agentsLoaded) api('/api/agents').then(d => {
@@ -249,15 +268,15 @@ function mount() {
     }
   }
 
-  function enter() {
+  function enter(read) {
     if (S.mode === 'capture') {
       const text = input.value.trim();
       if (!text) return;
-      api('/api/capture', { text }).then(() => { toast(T('Saved to Inbox')); closePal(); }).catch(fail);
+      api('/api/capture', { text }).then(r => { closePal(); saved(r); }).catch(fail);
       return;
     }
     const it = S.items[S.pi];
-    if (it) it.run();
+    if (it) it.run(read);
   }
 
   addEventListener('keydown', e => {
@@ -284,7 +303,7 @@ function mount() {
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (S.items.length) { S.pi = (S.pi + 1) % S.items.length; render(); } }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (S.items.length) { S.pi = (S.pi - 1 + S.items.length) % S.items.length; render(); } }
-    else if (e.key === 'Enter') { e.preventDefault(); enter(); }
+    else if (e.key === 'Enter') { e.preventDefault(); enter(e.shiftKey); }
   });
   list.addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (li) { S.pi = +li.dataset.k; enter(); } });
   box.addEventListener('pointerdown', e => { if (e.target === box) closePal(); });
@@ -293,7 +312,7 @@ function mount() {
   return S;
 }
 
-const pure = { CMDS, fuzzy, rank, parseQuery, recentPush, KEEP, agentCmds };
+const pure = { CMDS, strong, fuzzy, rank, parseQuery, recentPush, KEEP, agentCmds };
 if (typeof module !== 'undefined' && module.exports) module.exports = pure;
-if (typeof window !== 'undefined') window.__nervePalette = { mount, open: () => (state && state.openPal ? state.openPal() : null), CMDS, fuzzy, rank, KEEP };
+if (typeof window !== 'undefined') window.__nervePalette = { mount, saved, capture: () => { if (state) { if (!state.open) state.openPal(); state.capture(); } }, open: () => (state && state.openPal ? state.openPal() : null), CMDS, fuzzy, rank, KEEP };
 })();
