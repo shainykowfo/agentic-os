@@ -78,14 +78,14 @@ npm run dist     # installer in dist/
 
 | Part | Files |
 | --- | --- |
-| Desktop shell | Electron, `desktop/` |
-| Note parser and graph | `build.js`, plain Node.js without dependencies |
-| Search | `ix.js`, a local full-text index in a worker thread |
-| Local server | `serve.js`, bound to localhost, with a session token |
-| 3D scene | `viewer.html`, three.js with custom shaders |
-| Agents | `agents/`, a registry and a chat bridge to the installed CLIs |
+| Desktop shell | Electron, `src/desktop/` |
+| Note parser and graph | `src/build.js`, plain Node.js without dependencies |
+| Search | `src/ix.js`, a local full-text index in a worker thread |
+| Local server | `src/serve.js`, bound to localhost, with a session token |
+| 3D scene | `src/viewer.html`, three.js with custom shaders |
+| Agents | `src/agents/`, a registry and a chat bridge to the installed CLIs |
 
-Settings are in `config.js`: folder names, colours, what to skip.
+Settings are in `src/config.js`: folder names, colours, what to skip.
 
 ## Known limits
 

@@ -4,7 +4,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
 const ROOT = path.resolve(__dirname, '..'), RT = fs.mkdtempSync(path.join(os.tmpdir(), 'agentic-os-'));
 process.env.NERVE_RUNTIME = RT;
 for (const k of ['NERVE_VAULT', 'NERVE_AGENT', 'NERVE_CACHE', 'NERVE_DATA', 'NERVE_HTML', 'TODOIST_TOKEN']) delete process.env[k];
-const CFG = require('../config.js'), L = require('../lib.js'), tasks = require('../tasks.js');
+const CFG = require('../src/config.js'), L = require('../src/lib.js'), tasks = require('../src/tasks.js');
 test.after(() => fs.rmSync(RT, { recursive: true, force: true }));
 
 test('first run creates a demo vault inside the runtime folder', () => {
@@ -25,14 +25,14 @@ test('tasks: due date formats, code blocks and done items', () => {
 });
 test('build: folders become zones, the dated folder becomes the spine', () => {
   const out = path.join(RT, 'page.html');
-  execFileSync(process.execPath, [path.join(ROOT, 'build.js'), '--out', out], { env: process.env });
+  execFileSync(process.execPath, [path.join(ROOT, 'src', 'build.js'), '--out', out], { env: process.env });
   const html = fs.readFileSync(out, 'utf8'), m = html.match(/NERVE_DATA\s*=\s*(\{.*\});?/);
   assert.ok(m, 'graph data is embedded'); const d = JSON.parse(m[1].replace(/;$/, ''));
   assert.ok(d.nodes.length > 300 && d.edges.length > 600);
   assert.equal(d.zones[6][0], 'Journal'); assert.ok(d.spine.length >= 6); assert.ok(d.organs.length);
 });
 test('search finds the right note and answers only from fragments', () => {
-  const ix = require('../ix.js'); ix.buildIndex();
+  const ix = require('../src/ix.js'); ix.buildIndex();
   const r = ix.retrieve({ q: 'tidal pools', k: 4 }); const list = r.items || r.results || r;
   assert.ok(JSON.stringify(list).includes('Tidal pools'));
 });

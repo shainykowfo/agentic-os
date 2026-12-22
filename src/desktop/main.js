@@ -74,9 +74,10 @@ app.on('second-instance', () => {
 const SPLASH = 'data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="margin:0;height:100vh;background:#000;display:grid;place-items:center;-webkit-app-region:drag"><div style="width:10px;height:10px;border-radius:50%;background:#d8d8dc;box-shadow:0 0 24px 6px rgba(160,190,255,.35);animation:p 1.2s ease-in-out infinite"></div><style>@keyframes p{50%{opacity:.35;transform:scale(.8)}}</style></body>');
 async function load() {
   if (!FROM_CMD && !process.env.NERVE_NOBUILD) {
-    const first = !fs.existsSync(process.env.NERVE_HTML || path.join(ROOT, 'nerve.html'));
+    const mark = path.join(RT, 'page-version'), made = () => { try { return fs.readFileSync(mark, 'utf8'); } catch (e) { return ''; } };
+    const first = made() !== app.getVersion() || !fs.existsSync(process.env.NERVE_HTML || path.join(ROOT, 'nerve.html'));
     const built = new Promise(ok => { try { const bp = spawn(process.execPath, [path.join(ROOT, 'build.js')], { cwd: ROOT, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: 'ignore' }); bp.on('error', ok); bp.on('close', ok); bp.unref(); } catch (e) { ok(); } });
-    if (first) await built;
+    if (first) { await built; try { fs.writeFileSync(mark, app.getVersion()); } catch (e) {} }
   }
   if (await waitServer()) return win.loadURL(`${ORIGIN}/?app=${process.platform === 'darwin' ? 'mac' : 'win'}`);
   return win.loadURL(failPage());

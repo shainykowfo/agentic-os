@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 – 2026-12-23
+
+- The first start after an update shows the new version right away, not the old window
+- The source code moved to `src/`
+
 ## 1.3.0 – 2026-12-23
 
 New window layout and a place to read.
