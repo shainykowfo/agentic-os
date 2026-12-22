@@ -455,6 +455,15 @@ html.j4.app-win #top{
 html.j4.app-win #top button,html.j4.app-win #top input,html.j4.app-win #top a,html.j4.app-win #top [role=button],html.j4.app-win #top label{-webkit-app-region:no-drag}
 html.j4.app-win #top::after{content:"";position:absolute;top:0;right:0;bottom:0;width:138px;pointer-events:none;
   background:rgba(255,255,255,.035);border-left:1px solid var(--a-line)}
+
+html.j4.app-mac #top{
+  top:0!important;left:0!important;right:0!important;height:calc(var(--l-top) + var(--a-pad))!important;
+  border:0!important;border-bottom:1px solid var(--a-line)!important;border-radius:0!important;padding-left:92px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.012)),rgba(8,8,13,.92)!important;
+  -webkit-app-region:drag;
+}
+html.j4.app-mac #top button,html.j4.app-mac #top input,html.j4.app-mac #top a,html.j4.app-mac #top [role=button],html.j4.app-mac #top label{-webkit-app-region:no-drag}
+html.j4.app-mac #j4kpi{top:calc(var(--a-pad) + var(--l-top))!important}
 html.j4.app-win #j4kpi{top:calc(var(--a-pad) + var(--l-top))!important}
 
 html.j4spacemode #j4stage canvas{opacity:.18!important;filter:saturate(.5)}

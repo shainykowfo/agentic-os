@@ -899,6 +899,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   const openForDictate = () => { openChat(); input.focus(); };
   const dictate = async () => {
     openForDictate();
+    if (window.nerve && window.nerve.platform === 'darwin') { await window.nerve.dictate(); return; }
     try { await api('/api/voice/winh', {}); }
     catch (e) { UI.toast(T('Windows voice typing is unavailable: Win+H'), null, null, 5000); }
   };

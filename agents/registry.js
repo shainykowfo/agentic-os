@@ -219,7 +219,32 @@ const cxNpm = cxHit ? cxHit.base : path.join(APPDATA, 'npm', 'node_modules', '@o
 const cxExe = cxHit ? cxHit.exe : null;
 const cxVersion = cleanVersion((readSyncedJson(path.join(cxNpm, 'package.json'), 64 * 1024) || {}).version);
 
-const AGENTS = [
+function macAgents() {
+  const bins = ['/opt/homebrew/bin', '/usr/local/bin', path.join(HOME, '.local', 'bin'), path.join(HOME, '.npm-global', 'bin'), path.join(HOME, '.bun', 'bin')];
+  const cli = (name, ...extra) => { const f = firstFile([...extra, ...bins.map(d => path.join(d, name))]); return iface('CLI', f, null, null); };
+  const gui = (...names) => {
+    for (const name of names) for (const root of ['/Applications', path.join(HOME, 'Applications')]) {
+      const dir = path.join(root, name + '.app', 'Contents'), plist = readSyncedText(path.join(dir, 'Info.plist'), 65536);
+      if (!plist) continue;
+      const get = k => (plist.match(new RegExp('<key>' + k + '</key>\\s*<string>([^<]+)')) || [])[1];
+      const exe = get('CFBundleExecutable'), version = cleanVersion(get('CFBundleShortVersionString'));
+      if (exe) return iface('GUI', path.join(dir, 'MacOS', exe), version, version ? 'Info.plist' : null);
+    }
+    return iface('GUI', null, null, null);
+  };
+  const support = path.join(HOME, 'Library', 'Application Support');
+  return [
+    makeAgent('claude', 'Claude Code', [cli('claude', path.join(HOME, '.claude', 'local', 'claude'))], CLAUDE_DIR),
+    makeAgent('codex', 'Codex (ChatGPT)', [cli('codex')], path.join(HOME, '.codex')),
+    makeAgent('opencode', 'OpenCode', [gui('OpenCode'), cli('opencode', path.join(HOME, '.opencode', 'bin', 'opencode'))], path.join(HOME, '.config', 'opencode')),
+    makeAgent('freecode', 'FreeCode', [gui('freecode', 'FreeCode'), cli('freecode')], path.join(HOME, '.freecode')),
+    makeAgent('antigravity', 'Antigravity', [gui('Antigravity'), cli('agentapi', path.join(HOME, '.gemini', 'antigravity', 'bin', 'agentapi'))], path.join(support, 'Antigravity')),
+    makeAgent('freebuff', 'FreeBuff', [cli('freebuff', path.join(HOME, '.config', 'manicode', 'freebuff')), gui('Freebuff')], path.join(HOME, '.config', 'manicode')),
+    makeAgent('deepai', 'DeepAI Code', [gui('DeepAI Code'), cli('deepai', path.join(HOME, '.deepai-code', 'bin', 'deepai'))], path.join(HOME, '.deepai-code')),
+  ];
+}
+
+const AGENTS = process.platform === 'darwin' ? macAgents() : [
   makeAgent('claude', 'Claude Code', [
     iface('CLI', claudeExe, claudeVersion, claudeVersionSource),
   ], CLAUDE_DIR),

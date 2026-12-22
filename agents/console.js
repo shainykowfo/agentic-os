@@ -196,6 +196,7 @@ function toggle(b) {
 }
 
 function toClipboard(text) {
+  if (process.platform === 'darwin') { cp.spawnSync('pbcopy', [], { input: String(text || '').slice(0, 12000), env: { ...process.env, LANG: 'en_US.UTF-8' }, timeout: 5000 }); return; }
   const b64 = Buffer.from(String(text || '').slice(0, 12000), 'utf8').toString('base64');
   cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     `Set-Clipboard -Value ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64}')))`], { windowsHide: true, timeout: 15000 });
@@ -207,6 +208,11 @@ function openApp(b) {
   if (b && typeof b.prompt === 'string' && b.prompt.trim()) toClipboard(b.prompt);
   const gui = (a.interfaces || []).find(i => i.type === 'GUI' && i.present);
   if (gui) { cp.spawn(gui.path, [], { detached: true, stdio: 'ignore' }).unref(); return { ok: 1 }; }
+  if (process.platform === 'darwin') {
+    const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'", line = `cd ${q(CWD)} && ${q(a.path)}`;
+    cp.spawn('osascript', ['-e', `tell application "Terminal" to do script ${JSON.stringify(line)}`, '-e', 'tell application "Terminal" to activate'], { detached: true, stdio: 'ignore' }).unref();
+    return { ok: 1 };
+  }
   cp.spawn('cmd.exe', ['/c', 'start', '', 'cmd.exe', '/k', `cd /d "${CWD}" && "${a.path}"`], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
   return { ok: 1 };
 }

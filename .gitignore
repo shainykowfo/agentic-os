@@ -3,3 +3,4 @@ nerve.html
 .runtime/
 dist/
 *.log
+smoke/

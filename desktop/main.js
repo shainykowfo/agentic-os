@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, '..');
 const RT = app.isPackaged ? path.join(app.getPath('appData'), 'Agentic OS') : path.join(ROOT, '.runtime');
 process.env.NERVE_RUNTIME = process.env.NERVE_RUNTIME || RT;
 if (app.isPackaged && !process.env.NERVE_HTML) process.env.NERVE_HTML = path.join(RT, 'nerve.html');
+if (process.platform === 'darwin') process.env.PATH = [...new Set([...(process.env.PATH || '').split(':'), '/opt/homebrew/bin', '/usr/local/bin', path.join(require('os').homedir(), '.local/bin')])].filter(Boolean).join(':');
 const FROM_CMD = !!process.env.NERVE_FROM_CMD;
 const RO = '0'; // restore, saved answers and accepted links write to the notes, each on a click
 for (const [k, v] of Object.entries({ PORT: '8797', NERVE_READONLY: RO, NERVE_AGENTS: '1', NERVE_AGENT: path.join(RT, 'agent'),
@@ -33,6 +34,7 @@ function startServer() {
   });
 }
 startServer();
+app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => {
   quitting = true;
   try { globalShortcut.unregisterAll(); } catch (e) {}
@@ -84,13 +86,13 @@ ipcMain.handle('nerve:pick-vault', async () => {
 app.whenReady().then(async () => {
   const mac = process.platform === 'darwin';
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 960, minHeight: 600, backgroundColor: '#000000', title: CFG.name, icon: require('path').join(__dirname, 'icon.ico'),
+    width: 1440, height: 900, minWidth: 960, minHeight: 600, backgroundColor: '#000000', title: CFG.name, icon: require('path').join(__dirname, 'icon-orbit.ico'),
     autoHideMenuBar: true, show: false,
     titleBarStyle: 'hidden', titleBarOverlay: mac ? undefined : { color: '#00000000', symbolColor: '#c9c7d4', height: 56 },
     trafficLightPosition: { x: 20, y: 22 },
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
-  if (process.platform === 'win32') win.setAppDetails({ appId: CFG.appId, appIconPath: path.join(__dirname, 'icon.ico'), appIconIndex: 0, relaunchCommand: `"${process.execPath}" "${__dirname}"`, relaunchDisplayName: CFG.name });
+  if (process.platform === 'win32') win.setAppDetails({ appId: CFG.appId, appIconPath: path.join(__dirname, 'icon-orbit.ico'), appIconIndex: 0, relaunchCommand: `"${process.execPath}" "${__dirname}"`, relaunchDisplayName: CFG.name });
   win.once('ready-to-show', () => { if (!HIDDEN || process.env.NERVE_FPS) win.show(); });
   if (!HIDDEN) win.loadURL(SPLASH);
   win.on('close', e => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });
@@ -197,12 +199,27 @@ async function dictate() {
   await new Promise(r => setTimeout(r, 320));
   try { if (win && !win.isDestroyed()) await win.webContents.executeJavaScript('window.__nerveChatUi && window.__nerveChatUi.openForDictate()'); } catch (e) {}
   await new Promise(r => setTimeout(r, 160));
+  await systemDictation();
+}
+async function systemDictation() {
+  if (process.platform === 'darwin') { Menu.sendActionToFirstResponder('startDictation:'); return; }
   try { await winvoice.winh(); } catch (e) { uiToast('Windows voice typing is unavailable: Win+H'); }
 }
+ipcMain.handle('nerve:dictate', systemDictation);
+const updater = require('./updater.js');
+let upd = { state: 'off' };
+function onUpdate(s) {
+  upd = s; buildMenu();
+  if (s.state !== 'ready') return;
+  try { if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`window.__nerveUI && window.__nerveUI.toast(${JSON.stringify(`Version ${s.version} is ready and installs when you quit`)}, 'Restart', () => window.nerve.installUpdate(), 60000)`); } catch (e) {}
+}
+ipcMain.handle('nerve:update-install', () => updater.quitAndInstall());
+ipcMain.handle('nerve:update-status', () => updater.getStatus());
 function buildMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open', click: showWin },
+    ...(upd.state === 'ready' ? [{ label: `Update to ${upd.version}`, click: () => updater.quitAndInstall() }] : []),
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]));
@@ -223,7 +240,10 @@ function tick() {
 }
 app.whenReady().then(() => {
   if (!process.env.NERVE_FPS) {
-    try { tray = new Tray(icon()); tray.setToolTip(CFG.name); tray.on('click', showWin); buildMenu(); } catch (e) {}
+if (updater.start({ repo: 'shainykowfo/agentic-os', publicKey: 'MCowBQYDK2VwAyEAEwQ9KwxzwVwMTHts0aHH0Uj6EG4roOhaC/UOPm9G7Es=', dir: RT, onStatus: onUpdate })) return;
+    const glyph = process.platform === 'darwin' ? icon().resize({ width: 16, height: 16 }) : icon();
+    if (process.platform === 'darwin') glyph.setTemplateImage(true);
+    try { tray = new Tray(glyph); tray.setToolTip(CFG.name); tray.on('click', showWin); buildMenu(); } catch (e) {}
     try {
       if (!globalShortcut.register('Control+Alt+N', openCap)) fs.appendFileSync(LOG, `${new Date().toISOString()} Ctrl+Alt+N is taken by another app — quick capture is off\n`);
       if (!globalShortcut.register('Control+Alt+J', dictate)) fs.appendFileSync(LOG, `${new Date().toISOString()} Ctrl+Alt+J is taken by another app — dictation is off\n`);
@@ -231,4 +251,5 @@ app.whenReady().then(() => {
     setTimeout(tick, 4000); setInterval(tick, 30000);
   }
 });
+app.on('activate', showWin);
 app.on('window-all-closed', () => { if (!tray) app.quit(); });

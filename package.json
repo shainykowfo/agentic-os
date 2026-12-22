@@ -1,7 +1,7 @@
 {
   "name": "agentic-os",
   "productName": "Agentic OS",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Your Markdown notes as a living 3D brain, with your AI coding agents next to it",
   "author": "shainykowfo",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "serve": "node serve.js",
     "build": "node build.js",
     "test": "node --test test/*.test.js",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "45.6.1",
@@ -22,8 +22,65 @@
     "appId": "io.github.shainykowfo.agenticos",
     "productName": "Agentic OS",
     "asar": false,
-    "files": ["*.js", "*.css", "*.html", "agents/**", "desktop/**", "vendor/**", "LICENSE", "THIRD_PARTY.md", "!nerve.html"],
-    "win": { "icon": "desktop/icon.ico", "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "Agentic-OS-Setup-${version}.${ext}" }
+    "files": [
+      "*.js",
+      "*.css",
+      "*.html",
+      "agents/**",
+      "desktop/**",
+      "vendor/**",
+      "LICENSE",
+      "THIRD_PARTY.md",
+      "!nerve.html"
+    ],
+    "win": {
+      "icon": "desktop/icon-orbit.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Agentic-OS-${version}-windows-x64-setup.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "minimumSystemVersion": "12.0",
+      "artifactName": "Agentic-OS-${version}-macos-${arch}.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Hand gestures use the camera. The picture stays on this Mac.",
+        "NSMicrophoneUsageDescription": "Used for dictation.",
+        "NSAppleEventsUsageDescription": "Opens an agent in Terminal."
+      }
+    },
+    "dmg": {
+      "writeUpdateInfo": false
+    },
+    "publish": null
   }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- macOS version for Apple Silicon and Intel
+- Automatic updates: a new version downloads by itself and installs when you quit
+
 ## 1.1.0 – 2026-12-22
 
 First public release.
