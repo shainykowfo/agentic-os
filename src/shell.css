@@ -255,6 +255,10 @@ html.j5 #j5view code{font-family:var(--a-mono)!important}
 #j5view .bl b{display:block;font-weight:400;font-size:13.5px;line-height:19px}#j5view .bl small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:12.5px;line-height:18px;color:var(--s-mute)}
 html.j5[data-view=notes] #gl,html.j5[data-view=notes] #j4stage,html.j5[data-view=notes] #j4callouts,html.j5[data-view=notes] #card,html.j5[data-view=notes] #left,html.j5[data-view=notes] #labels,html.j5[data-view=notes] #tip,html.j5[data-view=notes] #ring{visibility:hidden!important}
 
+html.j5 #j4right,html.j5 #card,html.j5 #ask,html.j5 #trd{border:0!important;border-top:var(--s-top) solid var(--s-ground)!important;box-shadow:-1px 0 0 var(--s-line)!important}
+html.j5 #j4right,html.j5 #ask,html.j5 #trd{padding-top:0!important}html.j5 #card{padding-top:8px!important}html.j5 #card .x{top:6px!important}
+html.j5 #j5view .nr,html.j5 #j5view .nb{border-top:var(--s-top) solid var(--s-ground);padding-top:0}html.j5 #j5view .nb{border-left:0;box-shadow:-1px 0 0 var(--s-line);padding-top:8px}
+
 html.j5.j4focusmode #j4left,html.j5.j4focusmode #j4right{display:none!important}
 html.j5.j4focusmode{--s-x:0px!important;--s-r:0px!important}
 
@@ -262,7 +266,7 @@ html.j5 #j5veil{position:fixed;inset:0;z-index:28;background:rgba(3,4,8,.62)}htm
 @media (max-width:1199px){html.j5{--s-side:232px}html.j5.j5-panel{--s-r:0px}html.j5 #j4right{z-index:29;width:340px!important}html.j5 #j5view{grid-template-columns:270px minmax(0,1fr)}html.j5 #j5view .nb{display:none}}
 @media (max-width:899px){html.j5,html.j5.j5-side{--s-x:0px;--s-side:272px}html.j5 #j4left{z-index:31}html.j5 #j5view{grid-template-columns:240px minmax(0,1fr)}
   html.j5 body:has(#card.show) #j4stage,html.j5 body:has(#ask.show) #j4stage{right:0!important}}
-@media (max-width:620px){html.j5 #j5view{grid-template-columns:1fr;grid-template-rows:42% 1fr}html.j5 #j5view .nl{border-right:0;border-bottom:1px solid var(--s-line)}html.j5 #j5view .nr{padding-top:18px}html.j5 #j4status{display:none!important}}
+@media (max-width:620px){html.j5 #j5view{grid-template-columns:1fr;grid-template-rows:42% 1fr}html.j5 #j5view .nl{border-right:0;border-bottom:1px solid var(--s-line)}html.j5 #j5view .nr{border-top:0;padding-top:18px}html.j5 #j4status{display:none!important}}
 @media (max-height:640px){html.j5 .l-side-head{padding:22px 20px 10px!important}html.j5 #navPill{padding-bottom:8px!important}html.j5 #navPill .lnk,html.j5 #j5foot button{height:33px!important;line-height:33px!important}}
 @media (min-width:1900px){html.j5{--s-side:280px;--s-panel:352px}}
 @media (prefers-reduced-motion:reduce){html.j5 #j4left,html.j5 #j4right,html.j5 #j5view{transition:none!important}}

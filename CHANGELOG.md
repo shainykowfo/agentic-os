@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3 – 2026-12-23
+
+- Scrolled text no longer runs under the buttons at the top: day panel, notes reader, backlinks, note card and “Ask your notes”
+
 ## 1.3.2 – 2026-12-23
 
 - Tasks, agents and notes load at once. Before, the window waited up to 20 seconds for the model list of OpenCode
