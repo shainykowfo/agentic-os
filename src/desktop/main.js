@@ -228,16 +228,18 @@ const updater = require('./updater.js');
 let upd = { state: 'off' };
 function onUpdate(s) {
   upd = s; buildMenu();
+  try { if (win && !win.isDestroyed()) win.webContents.send('nerve:update', s); } catch (e) {}
   if (s.state !== 'ready') return;
   try { if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`window.__nerveUI && window.__nerveUI.toast(${JSON.stringify(`Version ${s.version} is ready and installs when you quit`)}, 'Restart', () => window.nerve.installUpdate(), 60000)`); } catch (e) {}
 }
 ipcMain.handle('nerve:update-install', () => updater.quitAndInstall());
 ipcMain.handle('nerve:update-status', () => updater.getStatus());
+ipcMain.handle('nerve:update-check', () => updater.check());
 function buildMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open', click: showWin },
-    ...(upd.state === 'ready' ? [{ label: `Update to ${upd.version}`, click: () => updater.quitAndInstall() }] : []),
+    ...(upd.state === 'ready' ? [{ label: upd.version ? `Update to ${upd.version}` : 'Update', click: () => updater.quitAndInstall() }] : [{ label: 'Check for updates', enabled: !['checking', 'downloading'].includes(upd.state), click: () => updater.check() }]),
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]));
@@ -253,7 +255,6 @@ function tick() {
     const threads = require('../today.js').threads(td);
     for (const n of N.due(ms, nstate, { threads })) notify(n);
     N.saveState(nstate); N.backup(ms);
-    if (!updateShown && N.codeSig() !== sig0) { updateShown = true; notify({ title: 'A new version is available', body: 'Click to restart', quiet: true, onClick: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter(a => a !== '--hidden') }); app.quit(); } }); }
   } catch (e) { try { fs.appendFileSync(LOG, new Date().toISOString() + ' tick: ' + e.message + '\n'); } catch (_) {} }
 }
 app.whenReady().then(() => {

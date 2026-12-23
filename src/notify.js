@@ -38,7 +38,7 @@ function backup(ms = Date.now(), dir = AGENT) {
   return { skipped: false, dir: dst, copied };
 }
 
-const CODE = root => { let a = []; try { a = fs.readdirSync(root).filter(f => /.js$/.test(f)).sort(); } catch (e) {} return [...a, 'viewer.html', 'desktop/main.js']; };
+const CODE = root => { let a = []; try { a = fs.readdirSync(root).filter(f => /\.(js|css)$/.test(f)).sort(); } catch (e) {} return [...a, 'viewer.html', 'desktop/main.js', 'desktop/preload.js']; };
 function codeSig(root = HERE) {
   const h = crypto.createHash('sha1');
   for (const f of CODE(root)) { try { h.update(fs.readFileSync(path.join(root, f))); } catch (e) { h.update('-'); } }

@@ -40,7 +40,7 @@ The agents are not included. To ask questions inside the app you need [Claude Co
 
 ### Updates
 
-The app asks GitHub for a new version when it starts and every four hours. It downloads the update, checks its signature, and installs it when you quit from the tray or menu bar icon, or right away if you press **Restart**.
+The app asks GitHub for a new version when it starts and every four hours. It downloads the update, checks its signature, and installs it when you quit from the tray or menu bar icon, or right away if you press **Update** in the sidebar.
 
 ## Privacy
 

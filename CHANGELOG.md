@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 – 2026-12-23
+
+- Update button in the sidebar, in the tray menu and in `Ctrl+K`: check, download and install without opening GitHub
+
 ## 1.3.3 – 2026-12-23
 
 - Scrolled text no longer runs under the buttons at the top: day panel, notes reader, backlinks, note card and “Ask your notes”

@@ -16,6 +16,7 @@ const ICON = {
   side: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
   panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   garden: '<path d="M12 20.5v-9M12 13c0-4-2.6-6-6.8-6 0 4.300 2.600 6 6.800 6zM12 11c0-3.700 2.300-5.700 6.500-5.700 0 4-2.300 5.700-6.500 5.700z"/>',
+  update: '<path d="M12 4v11M7.5 10.500 12 15l4.500-4.500M5 19.500h14"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
@@ -35,7 +36,8 @@ function boot() {
   const foot = document.createElement('div'); foot.id = 'j5foot';
   const bNew = btn('j5new', 'plus', label('New note', 'New note')), viewBtn = $('#j4viewBtn');
   viewBtn.removeAttribute('data-i'); viewBtn.innerHTML = svg('view') + label('Customize', 'Customize');
-  foot.append(bNew, viewBtn); left.appendChild(foot);
+  const bUpd = btn('j5upd', 'update', '<span class="u"></span>'); bUpd.hidden = true;
+  foot.append(bNew, viewBtn, bUpd); left.appendChild(foot);
 
   for (const id of ['#j4hrsMod', '#j4nextMod', '#j4todayMod', '#j4kpi', '#j4now']) { const e = $(id); if (e) right.insertBefore(e, right.firstChild); }
   { const ag = $('#j4agMod'); if (ag) $('#j4nextMod').after(ag); const h = $('#j4hrsMod'), f = $('#j4flyMod'); if (f && h) f.after(h); }
@@ -107,8 +109,21 @@ function boot() {
   nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !b.id) return; for (const [m, own] of FULL) if (own !== b && m.classList.contains('show')) { const x = m.querySelector('[data-x]'); if (x) x.click(); } }, true);
   }, 0);
 
-  const paintLang = () => { for (const s of document.querySelectorAll('#j4left .t[data-ru]')) s.textContent = L(s.dataset.ru, s.dataset.en); layout(); };
+  const paintLang = () => { paintUpd(); for (const s of document.querySelectorAll('#j4left .t[data-ru]')) s.textContent = L(s.dataset.ru, s.dataset.en); layout(); };
   new MutationObserver(paintLang).observe(root, { attributes: true, attributeFilter: ['lang'] });
+  const NB = window.nerve || {}; let up = null;
+  function paintUpd() {
+    if (!up) return; const s = up.state, v = up.version || '';
+    const text = { idle: L('Check for updates', 'Check for updates'), checking: L('Checking…', 'Checking…'), latest: L('Up to date', 'Up to date'), downloading: L('Downloading', 'Downloading') + ' ' + v + '…', ready: (v ? L('Update to', 'Update to') + ' ' + v : L('Update', 'Update')), error: L('Check again', 'Check again') }[s];
+    bUpd.hidden = !text; if (!text) return;
+    bUpd.disabled = s === 'checking' || s === 'downloading'; bUpd.classList.toggle('ready', s === 'ready');
+    bUpd.querySelector('.u').textContent = text; bUpd.title = up.error || (up.current ? L('Now', 'Installed') + ': ' + up.current : text);
+  }
+  if (NB.updateStatus && NB.checkUpdate) {
+    const take = s => { up = s; paintUpd(); };
+    NB.updateStatus().then(take).catch(() => {}); NB.onUpdate(take);
+    bUpd.onclick = () => (up && up.state === 'ready' ? NB.installUpdate() : NB.checkUpdate().then(take)).catch(e => UI.toast(e.message, null, null, 6000));
+  }
   const EXTRA = { bGarden: 'garden' };
   const dress = () => { for (const id in EXTRA) { const b = document.getElementById(id); if (b && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', svg(EXTRA[id])); } };
   dress(); new MutationObserver(dress).observe(nav, { childList: true, subtree: true });
@@ -118,6 +133,7 @@ function boot() {
     { id: 'ask.notes', title_ru: 'Ask your notes', title_en: 'Ask your notes', keys: 'A', run: () => bAsk.onclick() },
     { id: 'panel.side', title_ru: 'Toggle sidebar', title_en: 'Toggle sidebar', keys: '[', run: () => side() },
     { id: 'panel.day', title_ru: 'Toggle day panel', title_en: 'Toggle day panel', keys: ']', run: () => panel() },
+    ...(NB.checkUpdate ? [{ id: 'update', title_ru: 'Update the app', title_en: 'Update the app', run: () => bUpd.onclick() }] : []),
     { id: 'garden', title_ru: 'Garden: missing links and duplicates', title_en: 'Garden: missing links and duplicates', keys: 'G', run: () => { setView('map'); UI.openTab('garden'); } },
     { id: 'record', title_ru: 'Change history', title_en: 'Change history', keys: 'H', run: () => { setView('map'); UI.openTab('record'); } }), 0);
 
