@@ -25,8 +25,9 @@ function features(L, asp) {
   const b3 = Math.max(d(p(12), pp), d(p(16), pp), d(p(20), pp)) / scale;
   const vee = ext[0] > 1.1 && ext[1] > 1.1 && ext[2] < 1 && ext[3] < 1 && d(p(8), p(12)) / scale > 0.2 && pr > 0.3;
   const pt = ext[0] > 1.1 && ext[1] < 1.02 && ext[2] < 1 && ext[3] < 1 && !edge;
-  return { pr, edge, open: nExt >= 3 && pr > 0.45, fist: nCurl === 4 && pr > 0.3 && !edge, bunch: pr < 0.3 && b3 < 0.3 && !edge, vee: vee && !edge, pt,
-    up: py < 0.42 && !edge, ix: L[8].x * asp, iy: L[8].y,
+  const tipsY = (L[8].y + L[12].y + L[16].y + L[20].y) / 4;
+  return { pr, edge, scale, open: nExt >= 3 && pr > 0.45, fist: nCurl === 4 && pr > 0.3 && !edge, bunch: pr < 0.3 && b3 < 0.3 && !edge, vee: vee && !edge, pt,
+    up: py < 0.30 && L[0].y > tipsY && !edge, ix: L[8].x * asp, iy: L[8].y,
     palm: [px, py], pin: [(L[4].x + L[8].x) / 2 * asp, (L[4].y + L[8].y) / 2] };
 }
 
@@ -38,15 +39,22 @@ function createGestures(opt) {
     swipe: false, swDx: 0.3, swV: 1.5, swWin: 280, swCd: 1100, afterPinch: 600, swArm: 7,
     veeDelay: 150, veeHold: 650, formCd: 900, veeDbl: 1200,
     pointMax: 350, pointStill: 0.035,
-    palmDelay: 120, palmHold: 800, palmUp: 0.42,
+    palmDelay: 120, palmHold: 1100,
     bloomHold: 250, openHold: 300, bloomGap: 400, bloomK: 1.6, bloomCd: 450,
   }, opt);
-  let tracks = [], nid = 1, mode = 'idle', grab = null, zoom = null, cdUntil = -1e9, lastPinchEnd = -1e9, frameT = 0;
+  let tracks = [], nid = 1, mode = 'idle', grab = null, zoom = null, cdUntil = -1e9, lastPinchEnd = -1e9, zoomGraceUntil = -1e9, frameT = 0;
   const newTrack = t => ({ id: nid++, age: 0, t, fx: euro(1.0, 3.5, 1), fy: euro(1.0, 3.5, 1), cx: euro(1.2, 3, 1), cy: euro(1.2, 3, 1),
     pinch: false, pinT: 0, nOn: 0, nOff: 0, relT: 0, hist: [], fistT: 0, fist0: null, fistMiss: 0, fistDone: false, prog: 0,
     veeT: 0, vee0: null, veeMiss: 0, veeDone: false, veeLock: 0, lastVee: 0, wasVee: false, bN: 0, oN: 0, bS: 0, bE: 0, oS: 0, oE: 0, bloomCd: 0,
     point: false, pointPinch: false, pointT: 0, pointMoved: false, pointStart: null, click: null, ix: 0, iy: 0, up: false,
+    px: euro(1.0, 3.5, 1), py: euro(1.0, 3.5, 1), ptT: -1e9, ptN: 0, ptHist: [], cmpT: 0, aim: null, scale: null, gain: 1,
     palmT: 0, palm0: null, palmDone: false, palmMiss: 0, palmProg: 0 });
+  function pointAt(tr, tt) {
+    if (!tr.ptHist.length) return null;
+    let best = tr.ptHist[0];
+    for (const p of tr.ptHist) if (Math.abs(p.t - tt) < Math.abs(best.t - tt)) best = p;
+    return [best.x, best.y];
+  }
   function vel(tr, tEnd) {
     const h = tr.hist.filter(s => s.t <= tEnd && s.t >= tEnd - 140); if (h.length < 2) return [0, 0];
     const a = h[0], b = h[h.length - 1], dt = (b.t - a.t) / 1000;
@@ -59,17 +67,26 @@ function createGestures(opt) {
     tr.hist.push({ t, x: tr.palm[0], y: tr.palm[1], open: f.open }); while (tr.hist.length && t - tr.hist[0].t > 500) tr.hist.shift();
     tr.bN = f.bunch ? tr.bN + 1 : 0; tr.oN = f.open && !f.edge ? tr.oN + 1 : 0;
     tr.point = f.pt; tr.ix = f.ix; tr.iy = f.iy; tr.up = f.up && f.open; tr.wasVee = tr.veeNow; tr.veeNow = f.vee;
-    if (tr.bN >= 2 && tr.pinch && t - tr.pinT < 250 && !tr.moved) { tr.pinch = false; tr.nOn = 0; tr.nOff = 0; tr.cancel = true; }
+    tr.scale = tr.scale == null ? f.scale : tr.scale + (f.scale - tr.scale) * 0.15;
+    if (f.pt) { if (t - tr.ptT > 250) tr.ptN = 0; tr.ptN++; tr.ptT = t; } else if (t - tr.ptT > 250) tr.ptN = 0;
+    const ptx = tr.px(f.ix, t), pty = tr.py(f.iy, t); tr.ptHist.push({ t, x: ptx, y: pty }); while (tr.ptHist.length && t - tr.ptHist[0].t > 500) tr.ptHist.shift();
+    if (tr.bN >= 2 && tr.pinch && t - tr.pinT < 250 && !tr.moved) { tr.pinch = false; tr.pointPinch = false; tr.pointStart = null; tr.nOn = 0; tr.nOff = 0; tr.cancel = true; }
     if (!tr.pinch) {
       const blooming = tr.bS && tr.bE - tr.bS >= o.bloomHold && t - tr.bE <= o.bloomGap;
-      tr.nOn = f.pr < o.on && !f.fist && !f.edge && !f.bunch && !blooming ? tr.nOn + 1 : 0;
+      const onCond = f.pr < o.on && !f.fist && !f.edge && !f.bunch && !blooming;
+      if (onCond) { if (!tr.nOn) tr.cmpT = t; tr.nOn++; } else tr.nOn = 0;
       if (tr.nOn >= o.onN) { tr.pinch = true; tr.pinT = t; tr.moved = false; tr.nOff = 0; tr.fistT = 0; tr.prog = 0; tr.bS = tr.oS = 0;
-        if (tr.point) { tr.pointPinch = true; tr.pointT = t; tr.pointMoved = false; tr.pointStart = tr.palm.slice(); } }
+        if (tr.ptN >= 3 && t - tr.ptT <= 250) {
+          tr.pointPinch = true; tr.pointT = t; tr.pointMoved = false; tr.pointStart = tr.palm.slice(); tr.aim = pointAt(tr, tr.cmpT - 120) || [tr.ix, tr.iy];
+        } }
     } else {
-      if (f.pr > o.off) { if (!tr.nOff) tr.relT = t; tr.nOff++; } else tr.nOff = 0;
-      if (tr.nOff >= o.offN) {
+      const zoff = mode === 'zoom' ? 0.5 : o.off, zoffN = mode === 'zoom' ? 5 : o.offN;
+      if (f.pr > zoff) { if (!tr.nOff) tr.relT = t; tr.nOff++; } else tr.nOff = 0;
+      if (tr.pointPinch && (t - tr.pointT > o.pointMax || (tr.pointStart && Math.hypot(tr.palm[0] - tr.pointStart[0], tr.palm[1] - tr.pointStart[1]) > o.pointStill))) { tr.pointPinch = false; tr.pointStart = null; }
+      if (tr.nOff >= zoffN) {
         if (tr.pointPinch) {
-          if (t - tr.pointT <= o.pointMax && !tr.pointMoved && tr.point) tr.click = { x: tr.ix, y: tr.iy };
+          const moved = tr.pointMoved || (tr.pointStart && Math.hypot(tr.palm[0] - tr.pointStart[0], tr.palm[1] - tr.pointStart[1]) > o.pointStill);
+          if (t - tr.pointT <= o.pointMax && !moved && tr.aim) tr.click = { x: tr.aim[0], y: tr.aim[1] };
           tr.pointPinch = false; tr.pointStart = null;
         }
         tr.pinch = false; tr.nOn = 0; lastPinchEnd = t; tr.bS = tr.oS = 0;
@@ -90,12 +107,13 @@ function createGestures(opt) {
       seen.add(best); update(best, f, t);
     }
     tracks = tracks.filter(tr => seen.has(tr) || t - tr.t <= o.lost);
-    const armed = tracks.filter(tr => tr.age >= o.arm), P = armed.filter(tr => tr.pinch && !tr.point);
-    const next = P.length >= 2 ? 'zoom' : P.length === 1 ? 'rotate' : 'idle';
-    if (mode === 'zoom' && next !== 'zoom') { acts.push({ type: 'zoomEnd' }); zoom = null; }
+    const armed = tracks.filter(tr => tr.age >= o.arm), P = armed.filter(tr => tr.pinch && !tr.pointPinch);
+    let next = P.length >= 2 ? 'zoom' : P.length === 1 ? 'rotate' : 'idle';
+    if (mode === 'zoom' && next !== 'zoom') { acts.push({ type: 'zoomEnd' }); zoom = null; zoomGraceUntil = t + 300; if (next === 'rotate') next = 'idle'; }
+    if (next === 'rotate' && t < zoomGraceUntil) next = 'idle';
     if (mode === 'rotate' && grab && (next !== 'rotate' || grab.tr !== P[0])) {
       const tr = grab.tr, gone = !tracks.includes(tr), v = next === 'idle' && !tr.cancel ? vel(tr, gone ? tr.t : tr.relT || tr.t) : [0, 0];
-      acts.push({ type: 'release', vx: v[0], vy: v[1], undo: !!tr.cancel }); grab = null; tr.cancel = false;
+      acts.push({ type: 'release', vx: v[0], vy: v[1], undo: !!tr.cancel, gain: grab.gain || 1 }); grab = null; tr.cancel = false;
     }
     if (next === 'zoom') {
       const [a, b] = P, d = Math.max(1e-3, Math.hypot(a.pinP[0] - b.pinP[0], a.pinP[1] - b.pinP[1]));
@@ -103,12 +121,12 @@ function createGestures(opt) {
       else { const k = zoom.d0 / d; if (Math.abs(k - zoom.k) > 1e-3) { zoom.k = k; acts.push({ type: 'zoom', k }); } }
     } else if (next === 'rotate') {
       const tr = P[0];
-      if (!grab) { grab = { tr, x: tr.palm[0], y: tr.palm[1], x0: tr.palm[0], y0: tr.palm[1], hold: false }; acts.push({ type: 'grab' }); }
+      if (!grab) { const gain = Math.max(1, Math.min(3, 0.2 / (tr.scale || 0.2))); grab = { tr, x: tr.palm[0], y: tr.palm[1], x0: tr.palm[0], y0: tr.palm[1], hold: false, gain }; acts.push({ type: 'grab' }); }
       else if (tr.t === t && !tr.nOff) {
         if (grab.hold) { grab.x = tr.palm[0]; grab.y = tr.palm[1]; grab.hold = false; }
         const dx = tr.palm[0] - grab.x, dy = tr.palm[1] - grab.y; grab.x = tr.palm[0]; grab.y = tr.palm[1];
         const glitch = Math.hypot(dx, dy) > 4 * tr.dt;
-        if (!glitch && Math.abs(dx) + Math.abs(dy) > 1e-5) { acts.push({ type: 'rotate', dx, dy }); if (Math.hypot(tr.palm[0] - grab.x0, tr.palm[1] - grab.y0) > 0.03) tr.moved = true; }
+        if (!glitch && Math.abs(dx) + Math.abs(dy) > 1e-5) { acts.push({ type: 'rotate', dx, dy, gain: grab.gain }); if (Math.hypot(tr.palm[0] - grab.x0, tr.palm[1] - grab.y0) > 0.03) tr.moved = true; }
       } else grab.hold = true;
     }
     mode = next;
@@ -164,9 +182,12 @@ function createGestures(opt) {
     asp = asp > 0 ? asp : 4 / 3;
     return {
       mode, zoomK: zoom ? zoom.k : 1, zoomIds: zoom ? [zoom.a.id, zoom.b.id] : null, grabId: grab ? grab.tr.id : 0,
-      cursors: tracks.filter(tr => tr.age >= o.arm && (tr.pinP || tr.point)).map(tr => {
-        const px = tr.point ? tr.ix / asp : tr.pinP[0] / asp, py = tr.point ? tr.iy : tr.pinP[1];
-        return { id: tr.id, x: px, y: py, pinch: tr.pinch, point: !!tr.point, open: !!(tr.f && tr.f.open), prog: tr.prog || 0, kind: tr.point && !(tr.prog > 0) ? 'point' : tr.kind || 'fist', bunch: !!(tr.f && tr.f.bunch), stale: tr.t !== frameT };
+      cursors: tracks.filter(tr => tr.age >= o.arm && (tr.pinP || tr.point || tr.pointPinch)).map(tr => {
+        const locked = tr.pointPinch && tr.aim;
+        const px = locked ? tr.aim[0] / asp : tr.point ? tr.ix / asp : tr.pinP[0] / asp;
+        const py = locked ? tr.aim[1] : tr.point ? tr.iy : tr.pinP[1];
+        const isPt = locked || !!tr.point;
+        return { id: tr.id, x: px, y: py, pinch: tr.pinch, point: isPt, open: !!(tr.f && tr.f.open), prog: tr.prog || 0, kind: isPt && !(tr.prog > 0) ? 'point' : tr.kind || 'fist', bunch: !!(tr.f && tr.f.bunch), stale: tr.t !== frameT };
       }),
     };
   }
@@ -307,9 +328,9 @@ function boot() {
     const g = G(); if (!g) return;
     for (const a of acts) {
       if (a.type === 'grab') { spin = null; zAnim = null; }
-      else if (a.type === 'rotate') { g.th -= a.dx * K; g.ph = clampPh(g.ph - a.dy * K); }
+      else if (a.type === 'rotate') { const gn = a.gain || 1; g.th -= a.dx * K * gn; g.ph = clampPh(g.ph - a.dy * K * gn); }
       else if (a.type === 'release') {
-        const vth = -a.vx * K, vph = -a.vy * K * 0.6, s = Math.hypot(vth, vph);
+        const gn = a.gain || 1, vth = -a.vx * K * gn, vph = -a.vy * K * 0.6 * gn, s = Math.hypot(vth, vph);
         let f = Math.max(0, Math.min(1, (s - 2.5) / 2.5)); f = f * f * (3 - 2 * f) * Math.min(1, 7 / Math.max(s, 1e-6));
         spin = f > 0 && !RM.matches ? { vth: vth * f, vph: vph * f } : null;
       }
@@ -324,7 +345,8 @@ function boot() {
         const chat = window.__nerveChat;
         if (chat && chat.running && chat.running()) chat.stop && chat.stop();
         else {
-          spin = null; if (typeof NV.view === 'function') NV.view('upper');
+          const map = (NV.S && NV.S.map) || (() => { try { return localStorage.getItem('map'); } catch (e) { return null; } })() || 'galaxy';
+          spin = null; if (typeof NV.view === 'function') NV.view(map === 'galaxy' ? 'body' : 'upper');
           const d = disp.get(a.id); if (d) fx.push({ kind: 'reset', x: d.x, y: d.y, t0: now });
           toast = { text: en() ? 'View reset' : 'View reset', t0: now };
         }

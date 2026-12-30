@@ -2,7 +2,7 @@
 'use strict';
 const root = document.documentElement;
 const EN = () => root.lang === 'en';
-const L = (ru, en) => EN() ? en : ru;
+const L = (ru, en) => !EN() ? ru : (window.__t && window.__t.has(ru) ? window.__t(ru) : en);
 const $ = s => document.querySelector(s);
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const MOD = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl ';

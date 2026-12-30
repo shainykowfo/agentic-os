@@ -315,7 +315,12 @@ const tpl = fs.readFileSync(path.join(HERE, 'viewer.html'), 'utf8').split('</hea
 const three = fs.readFileSync(path.join(HERE, 'vendor', 'three.r170.bundle.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 const anat = fs.readFileSync(path.join(HERE, 'anatomy.js'), 'utf8');
 const UX = ['voice.js', 'palette.js', 'hud4.js', 'notes.js', 'shell.js', 'ux.js', 'gest.js'];
-const uxjs = UX.filter(f => fs.existsSync(path.join(HERE, f))).map(f => fs.readFileSync(path.join(HERE, f), 'utf8')).join(String.fromCharCode(10)).replace(/<\/script/gi, '<\\/script');
+const i18nDict = (() => { try { const d = JSON.parse(fs.readFileSync(path.join(HERE, 'tools', 'en.json'), 'utf8')), o = {}; for (const k of Object.keys(d)) if (k.indexOf('|') < 0) o[k] = d[k]; return o; } catch (e) { return {}; } })();
+const uxjs = UX.filter(f => fs.existsSync(path.join(HERE, f))).map(f => {
+  let src = fs.readFileSync(path.join(HERE, f), 'utf8');
+  if (f === 'i18n.js') src = src.replace('/*__I18N_DICT__*/{}', () => JSON.stringify(i18nDict).replace(/</g, '\\u003c'));
+  return src;
+}).join(String.fromCharCode(10)).replace(/<\/script/gi, '<\\/script');
 const feats = fs.readFileSync(path.join(HERE, 'features.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
 const fontFace = [['latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'], ['cyrillic', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116']]

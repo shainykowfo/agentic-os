@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, shell, Tray, Menu, Notification, nativeImage, globalShortcut, screen, ipcMain, dialog, safeStorage } = require('electron');
+const T = s => s;
 const path = require('path'), fs = require('fs'), http = require('http'), { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const RT = app.isPackaged ? path.join(app.getPath('appData'), 'Agentic OS') : path.join(ROOT, '.runtime');
@@ -37,12 +38,12 @@ const TDF = path.join(process.env.NERVE_DATA, 'todoist.key');
 const todoistKey = () => { if (!nodeEnv.TODOIST_TOKEN) try { nodeEnv.TODOIST_TOKEN = safeStorage.decryptString(fs.readFileSync(TDF)); } catch (e) {} };
 app.whenReady().then(() => { todoistKey(); startServer(); });
 ipcMain.handle('nerve:todoist', async (e, token) => {
-  token = String(token || '').trim(); if (!/^[\w-]{20,200}$/.test(token)) return { error: 'This does not look like a token for Todoist' };
-  if (!safeStorage.isEncryptionAvailable()) return { error: 'The system cannot encrypt the token, so it was not saved' };
+  token = String(token || '').trim(); if (!/^[\w-]{20,200}$/.test(token)) return { error: T('This does not look like a token for Todoist') };
+  if (!safeStorage.isEncryptionAvailable()) return { error: T('The system cannot encrypt the token, so it was not saved') };
   try {
     const r = await fetch('https://api.todoist.com/api/v1/tasks?limit=1', { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) return { error: r.status === 401 || r.status === 403 ? 'Todoist did not accept this token' : 'Todoist answered ' + r.status };
-  } catch (x) { return { error: 'No connection to Todoist' }; }
+  } catch (x) { return { error: T('No connection to Todoist') }; }
   fs.mkdirSync(path.dirname(TDF), { recursive: true }); fs.writeFileSync(TDF, safeStorage.encryptString(token));
   nodeEnv.TODOIST_TOKEN = token; crashes = []; srv.kill();
   return { ok: true };
@@ -83,15 +84,15 @@ async function load() {
   return win.loadURL(failPage());
 }
 ipcMain.handle('nerve:pick-folder', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Project folder for agents', properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: T('Project folder for agents'), properties: ['openDirectory', 'createDirectory'] });
   return r && !r.canceled && r.filePaths && r.filePaths[0] ? r.filePaths[0] : null;
 });
 ipcMain.handle('nerve:open-note', async (e, p) => {
-  try { const L = require('../lib.js'), f = path.join(L.VAULT, L.safeRel(p)); if (!/\.md$/i.test(f) || !fs.statSync(f).isFile()) return { error: 'The file does not exist' };
+  try { const L = require('../lib.js'), f = path.join(L.VAULT, L.safeRel(p)); if (!/\.md$/i.test(f) || !fs.statSync(f).isFile()) return { error: T('The file does not exist') };
     const r = await shell.openPath(f); return r ? { error: r } : { ok: true }; } catch (x) { return { error: x.message }; }
 });
 ipcMain.handle('nerve:pick-vault', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Folder with notes (.md)', properties: ['openDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: T('Folder with notes (.md)'), properties: ['openDirectory'] });
   const dir = r && !r.canceled && r.filePaths && r.filePaths[0]; if (!dir) return null;
   CFG.saveSettings({ vault: dir });
   delete process.env.NERVE_VAULT;
@@ -170,7 +171,7 @@ async function saveCap() {
         try { win.webContents.executeJavaScript('window.__nervePalette && window.__nervePalette.saved(' + JSON.stringify(r.data || {}) + ')'); } catch (e) {}
       }
     } else capErr(r.error || ('HTTP ' + r.status));
-  } catch (e) { capErr(e.message || 'not saved'); }
+  } catch (e) { capErr(e.message || T('not saved')); }
   capBusy = false;
 }
 function openCap() {
@@ -184,7 +185,7 @@ function openCap() {
   cap = new BrowserWindow({
     width: W, height: H, x: Math.round(wa.x + (wa.width - W) / 2), y: Math.round(wa.y + wa.height * 0.18),
     frame: false, resizable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true,
-    alwaysOnTop: true, show: false, backgroundColor: '#08080d', title: 'Thought',
+    alwaysOnTop: true, show: false, backgroundColor: '#08080d', title: T('Thought'),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   cap.setAlwaysOnTop(true, 'floating');
@@ -221,7 +222,7 @@ async function dictate() {
 }
 async function systemDictation() {
   if (process.platform === 'darwin') { Menu.sendActionToFirstResponder('startDictation:'); return; }
-  try { await winvoice.winh(); } catch (e) { uiToast('Windows voice typing is unavailable: Win+H'); }
+  try { await winvoice.winh(); } catch (e) { uiToast(T('Windows voice typing is unavailable: Win+H')); }
 }
 ipcMain.handle('nerve:dictate', systemDictation);
 const updater = require('./updater.js');
@@ -238,10 +239,10 @@ ipcMain.handle('nerve:update-check', () => updater.check());
 function buildMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open', click: showWin },
-    ...(upd.state === 'ready' ? [{ label: upd.version ? `Update to ${upd.version}` : 'Update', click: () => updater.quitAndInstall() }] : [{ label: 'Check for updates', enabled: !['checking', 'downloading'].includes(upd.state), click: () => updater.check() }]),
+    { label: T('Open'), click: showWin },
+    ...(upd.state === 'ready' ? [{ label: upd.version ? `${T('Update to')} ${upd.version}` : T('Update'), click: () => updater.quitAndInstall() }] : [{ label: T('Check for updates'), enabled: !['checking', 'downloading'].includes(upd.state), click: () => updater.check() }]),
     { type: 'separator' },
-    { label: 'Quit', click: () => { quitting = true; app.quit(); } },
+    { label: T('Quit'), click: () => { quitting = true; app.quit(); } },
   ]));
 }
 function notify(n) {

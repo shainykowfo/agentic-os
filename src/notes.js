@@ -1,7 +1,7 @@
 (function () {
 'use strict';
 const root = typeof document !== 'undefined' ? document.documentElement : { lang: 'en' };
-const L = (ru, en) => root.lang === 'en' ? en : ru;
+const L = (ru, en) => root.lang !== 'en' ? ru : (typeof window !== 'undefined' && window.__t && window.__t.has(ru) ? window.__t(ru) : en);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function inline(s, link) {

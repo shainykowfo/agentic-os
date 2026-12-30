@@ -39,7 +39,7 @@ const MAP = { read: 'read', edit: 'edit', write: 'edit', bash: 'bash', search: '
 
 const EN = {};
 const LANG = () => 'en';
-const T = s => LANG() === 'en' && EN[s] != null ? EN[s] : s;
+const T = s => LANG() !== 'en' ? s : EN[s] != null ? EN[s] : (window.__t ? window.__t(s) : s);
 
 function boot() {
   const NV = window.__nerve, UI = window.__nerveUI;
@@ -124,13 +124,13 @@ langSw.style.display = 'none';
 
   const kpi = document.createElement('div'); kpi.id = 'j4kpi';
 const KPIS = [['notes', 'Notes', 'k-saved', 'areas', 'g-saved'], ['week', 'Changed · 7 days', 'k-claude', 'today', 'g-claude'], ['links', 'Links', 'k-reset', 'spark', 'g-reset'], ['loose', 'Unlinked notes', 'k-due', 'next', 'g-today'], ['tasks', 'Open tasks', 'k-ny', 'bell', 'g-ny']];
-  kpi.innerHTML = KPIS.map(([k, l, c, ic, gc]) => '<div class="l-kpi ' + c + (k === 'saved' || k === 'due' ? ' head' : '') + '" data-k="' + k + '"' + (k === 'saved' || k === 'due' ? ' tabindex="0" role="button"' : '') + ' aria-label="' + l + '">'
+  kpi.innerHTML = KPIS.map(([k, l, c, ic, gc]) => '<div class="l-kpi ' + c + (k === 'saved' || k === 'due' ? ' head' : '') + '" data-k="' + k + '"' + (k === 'saved' || k === 'due' ? ' tabindex="0" role="button"' : '') + ' aria-label="' + T(l) + '">'
     + '<div class="l-kpi-txt"><div class="l-kpi-lab" data-i="' + l + '">' + T(l) + '</div>' + (k === 'due' ? '<button class="l-kpi-add" type="button" data-addhours hidden>' + T('+ hours') + '</button>' : '') + '<div class="l-kpi-main"><span class="l-kpi-val">—</span><span class="l-kpi-sub"></span></div></div><span class="l-kpi-side"></span></div>').join('');
   document.body.appendChild(kpi);
   for (const c of kpi.querySelectorAll('.head')) c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
 
 const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
-  const left = document.createElement('section'); left.id = 'j4left'; left.setAttribute('aria-label', 'Now, today, next');
+  const left = document.createElement('section'); left.id = 'j4left'; left.setAttribute('aria-label', T('Now, today, next'));
   left.innerHTML = `
     <div class="l-mod" id="j4now">${h('sun', 'g-now', 'Now', 'j4nowMeta')}
       <div class="l-body"><div class="l-phrase" id="j4phrase">${T('Loading…')}</div></div>
@@ -155,7 +155,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     left.insertBefore(head, left.firstChild);
   }
 
-  const right = document.createElement('section'); right.id = 'j4right'; right.setAttribute('aria-label', 'Agents and view');
+  const right = document.createElement('section'); right.id = 'j4right'; right.setAttribute('aria-label', T('Agents and view'));
   right.innerHTML = `
     <div class="l-mod" id="j4agMod">${h('agents', 'g-agents', 'Agents', 'j4agMeta')}
       <div class="l-body" id="j4agents"></div>
@@ -163,14 +163,14 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     <div class="l-mod" id="j4flyMod">${h('goal', 'g-goal', P_FLY, 'j4flyMeta')}
       <div class="l-body" id="j4fly"></div>
     </div>
-    <div class="l-mod" id="j4viewMod" role="dialog" aria-label="View">${h('view', 'g-view', 'View', 'j4viewMeta')}
+    <div class="l-mod" id="j4viewMod" role="dialog" aria-label="${T('View')}">${h('view', 'g-view', 'View', 'j4viewMeta')}
       <div class="l-body" id="j4view">
         <div class="l-sub-h" data-i="Theme">${T('Theme')}</div><div class="l-sw" id="j4themes"></div>
-        <div class="l-sub-h" data-i="Shape">${T('Shape')}</div><div class="l-fgrid" id="j4forms" role="group" aria-label="Shape"></div>
+        <div class="l-sub-h" data-i="Shape">${T('Shape')}</div><div class="l-fgrid" id="j4forms" role="group" aria-label="${T('Shape')}"></div>
         <label class="l-tg"><input type="checkbox" id="j4labels"><i></i><span data-i="Area labels">${T('Area labels')}</span></label>
-        <label class="l-tg" title="Webcam: pinch — rotate, two hands — zoom, pinch ↔ palm — closer/farther, fist — reset, ✌ — shape"><input type="checkbox" id="j4gest"><i></i><span data-i="Gestures">${T('Gestures')}</span></label>
-        <label class="l-tg" title="Small camera window with the hand skeleton. When off, it shows for the first 10 seconds"><input type="checkbox" id="j4gestCam"><i></i><span data-i="Camera preview">${T('Camera preview')}</span></label>
-        <div class="l-gh" id="j4gestHelp" aria-label="${T('Gestures')}">${['Index finger — point at a star', 'Pinch while pointing — open the note', 'Palm up 0.8 s — chat and dictation', 'Fist 1 s — stop the answer / reset the view', 'Double ✌ — surprise me', '✌ 1 s — next form', 'Pinch — rotate · two hands — zoom'].map(s => `<span data-i="${s}">${T(s)}</span>`).join('')}</div>
+        <label class="l-tg" title="${T('Webcam: pinch — rotate, two hands — zoom, pinch ↔ palm — closer/farther, fist — reset, ✌ — shape')}"><input type="checkbox" id="j4gest"><i></i><span data-i="Gestures">${T('Gestures')}</span></label>
+        <label class="l-tg" title="${T('Small camera window with the hand skeleton. When off, it shows for the first 10 seconds')}"><input type="checkbox" id="j4gestCam"><i></i><span data-i="Camera preview">${T('Camera preview')}</span></label>
+        <div class="l-gh" id="j4gestHelp" aria-label="${T('Gestures')}">${['Index finger — point at a star', 'Pinch while pointing — open the note', 'Palm up 1.2 s — chat and dictation', 'Fist 1 s — stop the answer / reset the view', 'Double ✌ — surprise me', '✌ 1 s — next form', 'Pinch — rotate · two hands — zoom'].map(s => `<span data-i="${s}">${T(s)}</span>`).join('')}</div>
         <button class="l-open" type="button" id="j4briefBtn">${T('Briefing')}</button>
       </div>
     </div>`;
@@ -191,11 +191,11 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   if (store('j4astro') !== '1') { store('j4astro', '1'); store('j4theme', 'astro'); store('j4form', 'universe'); store('j4labels', '1'); }
   $('#j4themes').innerHTML = THEMES.map(([k, n, c]) => `<button data-t="${k}" title="${n}"><i class="orb" style="background:${c}"></i><span>${n}</span></button>`).join('');
 
-  const stage = document.createElement('section'); stage.id = 'j4stage'; stage.setAttribute('aria-label', 'Brain scene');
-  stage.innerHTML = `    <form id="j4ask" autocomplete="off">${gi('spark', 'g-ask')}<input id="j4askq" placeholder="${T('Message your agent…')}" aria-label="Message your agent" spellcheck="false"><button type="button" id="j4mic" aria-label="${T('Dictate')}" title="${T('Dictate')} · Ctrl+Alt+J"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><kbd>${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></form>`;
+  const stage = document.createElement('section'); stage.id = 'j4stage'; stage.setAttribute('aria-label', T('Brain scene'));
+  stage.innerHTML = `    <form id="j4ask" autocomplete="off">${gi('spark', 'g-ask')}<input id="j4askq" placeholder="${T('Message your agent…')}" aria-label="${T('Message your agent')}" spellcheck="false"><button type="button" id="j4mic" aria-label="${T('Dictate')}" title="${T('Dictate')} · Ctrl+Alt+J"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><kbd>${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></form>`;
   document.body.appendChild(stage);
 
-  const briefBox = document.createElement('section'); briefBox.id = 'j4brief'; briefBox.hidden = true; briefBox.setAttribute('role', 'dialog'); briefBox.setAttribute('aria-label', 'Good morning');
+  const briefBox = document.createElement('section'); briefBox.id = 'j4brief'; briefBox.hidden = true; briefBox.setAttribute('role', 'dialog'); briefBox.setAttribute('aria-label', T('Good morning'));
   briefBox.innerHTML = `<div class="br-top"><b>${T('Good morning')}</b><span class="sp"></span><button type="button" class="j4c-btn" id="brClose">Esc</button></div><div class="br-lines" id="brLines"></div>`;
   document.body.appendChild(briefBox);
   let briefTimer = 0;
@@ -234,7 +234,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   const isPaused = () => document.hidden || blurred;
   setInterval(() => { if (!isPaused()) nyTick(); }, 10000);
 
-  $('#j4forms').innerHTML = FORMS.map(([k, n], i) => `<button data-f="${k}" title="${n}${KEYS[i] ? ' · ' + KEYS[i] : ''}"><canvas width="88" height="88"></canvas><span data-i="${n}">${T(n)}</span></button>`).join('');
+  $('#j4forms').innerHTML = FORMS.map(([k, n], i) => `<button data-f="${k}" title="${T(n)}${KEYS[i] ? ' · ' + KEYS[i] : ''}"><canvas width="88" height="88"></canvas><span data-i="${n}">${T(n)}</span></button>`).join('');
 
   const dock = $('#j4forms');
   const PROJ = {};
@@ -319,7 +319,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     paintAreas();
   });
 
-  const status = document.createElement('footer'); status.id = 'j4status'; status.setAttribute('aria-label', 'State');
+  const status = document.createElement('footer'); status.id = 'j4status'; status.setAttribute('aria-label', T('State'));
   status.innerHTML = `<span class="sq"></span><span id="j4stat"></span><span class="sp"></span>`;
   document.body.appendChild(status);
   const paintStat = () => { const n = NV.nodes.length, e = NV.D.edges.length / 2, el = $('#j4stat'); if (el) el.innerHTML = `<b>${num(n)}</b> ${pl(n, 'note', 'notes', 'notes', 'note', 'notes')} · <b>${num(e)}</b> ${pl(e, 'link', 'links', 'links', 'link', 'links')}`; };
@@ -332,8 +332,8 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
 }
   for (const s of ROOT) { const e = $(s); if (e) e.classList.add('j4root'); }
 
-  const err = e => String(e && e.message || e || 'no answer');
-  const srcNo = t => /404|no such/i.test(t) ? 'source not connected' : t;
+  const err = e => T(String(e && e.message || e || 'no answer'));
+  const srcNo = t => /404|no such/i.test(t) ? T('source not connected') : t;
 
   async function ping() {
     try { S.PING = await api('/api/ping'); }
@@ -407,13 +407,13 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
   function paintReset() {
     const ag = S.AG && Array.isArray(S.AG.agents) && S.AG.agents.find(x => /claude/i.test(x.id || x.name || ''));
     const q = ag && ag.quota && ag.quota.sevenDay, ts = q && q.resetAt ? Date.parse(q.resetAt) : NaN;
-    if (!Number.isFinite(ts)) { cell('reset', '—', T('no data'), bar(0), 'Claude: /api/agents quota sevenDay gave no reset time (source usage-live)'); return; }
+    if (!Number.isFinite(ts)) { cell('reset', '—', T('no data'), bar(0), T('Claude: /api/agents quota sevenDay gave no reset time (source usage-live)')); return; }
     const left = ts - Date.now();
-    if (!(left > 0)) { cell('reset', '—', T('reset passed'), bar(0), 'Claude: window reset, a new snapshot appears after the next poll usage-live'); return; }
+    if (!(left > 0)) { cell('reset', '—', T('reset passed'), bar(0), T('Claude: window reset, a new snapshot appears after the next poll usage-live')); return; }
     const mins = Math.round(left / 60000), D = Math.floor(mins / 1440), Hh = Math.floor(mins % 1440 / 60), mm = mins % 60;
     const val = D ? D + (LANG() === 'en' ? ' d ' : ' d ') + Hh + (LANG() === 'en' ? ' h' : ' h') : Hh + ':' + pad(mm);
     const pct = Math.round(Number(q.pct) || 0);
-    cell('reset', val, T('7-day limit'), bar(pct, pct >= 85 ? 'b-hot' : ''), 'Claude 7d: reset ' + new Date(ts).toLocaleString('en-US') + ' · ' + (q.src || 'quota sevenDay'));
+    cell('reset', val, T('7-day limit'), bar(pct, pct >= 85 ? 'b-hot' : ''), T('Claude 7d: reset') + ' ' + new Date(ts).toLocaleString(loc()) + ' · ' + (q.src || 'quota sevenDay'));
   }
   // numbers come straight from the note graph
   const today0 = NV.D.today, changed = n => n.u || n.d;
@@ -467,25 +467,25 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     if (q7 && Number(q7.pct) >= 0) {
       const pr = S.PROBE && (S.PROBE.limits || []).find(x => x.agent === 'claude' && x.window === 'seven_day');
       const tA = Date.parse(q7.at || 0) || 0, tP = pr ? Date.parse(pr.fetchedAt || S.PROBE.at || 0) || 0 : 0;
-      if (tA >= tP) { if (tA && Date.now() - tA > 1728e5) { cell('claude', '—', '', '', 'Claude 7d: snapshot is older than two days'); return; } const pct = Math.round(Number(q7.pct)); cell('claude', pct + '%', ageLbl(tA), bar(pct, pct >= 85 ? 'b-hot' : ''), 'Claude 7d ≈' + pct + '% · ' + (q7.src || '') + (tA ? ' · ' + new Date(tA).toLocaleString('en-US') : '')); return; }
+      if (tA >= tP) { if (tA && Date.now() - tA > 1728e5) { cell('claude', '—', '', '', T('Claude 7d: snapshot is older than two days')); return; } const pct = Math.round(Number(q7.pct)); cell('claude', pct + '%', ageLbl(tA), bar(pct, pct >= 85 ? 'b-hot' : ''), T('Claude 7d') + ' ≈' + pct + '% · ' + (q7.src || '') + (tA ? ' · ' + new Date(tA).toLocaleString(loc()) : '')); return; }
     }
     const P = S.PROBE;
-    if (!P || !P.available) { cell('claude', 'N/A', '', tag('N/A', 'na', P && P.error || 'probe snapshot not found'), 'Claude 7d: no snapshot probe'); return; }
+    if (!P || !P.available) { cell('claude', 'N/A', '', tag('N/A', 'na', P && (P.error ? T(P.error) : T('probe snapshot not found'))), T('Claude 7d: no snapshot probe')); return; }
     const l = (P.limits || []).find(x => x.agent === 'claude' && x.window === 'seven_day');
     if (!l || l.reset || !(Number(l.percent) >= 0)) {
-      cell('claude', 'N/A', '', tag('N/A', 'na', 'Claude 7d: quota not read or the window was reset'), 'Claude 7d: no live quota snapshot');
+      cell('claude', 'N/A', '', tag('N/A', 'na', T('Claude 7d: quota not read or the window was reset')), T('Claude 7d: no live quota snapshot'));
       return;
     }
     const pct = Math.round(Number(l.percent));
     const at = Date.parse(l.fetchedAt || P.at);
-    cell('claude', pct + '%', ageLbl(at), bar(pct, pct >= 85 ? 'b-hot' : ''), 'Claude 7d ≈' + pct + '% · snapshot ' + (Number.isFinite(at) ? new Date(at).toLocaleString('en-US') : '—'));
+    cell('claude', pct + '%', ageLbl(at), bar(pct, pct >= 85 ? 'b-hot' : ''), T('Claude 7d') + ' ≈' + pct + '% · ' + T('snapshot') + ' ' + (Number.isFinite(at) ? new Date(at).toLocaleString(loc()) : '—'));
   }
   function paintPhrase() {
     const el = $('#j4phrase'); if (!el) return;
     const hr = new Date().getHours();
     const ic = document.querySelector('#j4now .gi'); if (ic) { const night = hr < 6 || hr >= 20; ic.classList.toggle('night', night); ic.querySelector('svg').innerHTML = night ? G.moon : G.sun; }
     const hi = hello(hr);
-    if (!S.TD) { el.textContent = S.tdTried ? cut(hi + '. ' + T('No answer from Todoist.'), 90) : hi; el.title = S.tdTried ? 'The source /api/todoist did not answer' : ''; return; }
+    if (!S.TD) { el.textContent = S.tdTried ? cut(hi + '. ' + T('No answer from Todoist.'), 90) : hi; el.title = S.tdTried ? T('The source /api/todoist did not answer') : ''; return; }
     const list = todayTasks(), n = list.length, first = dueList()[0];
     let s = hi + '. ';
     s += n ? n + ' ' + pl(n, 'task', 'tasks', 'tasks', 'task', 'tasks') : T('Nothing due today');
@@ -499,20 +499,20 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     const box = $('#j4today'), meta = $('#j4todayMeta'), mod = $('#j4todayMod'); if (!box) return;
     if (!S.TD) {
       if (mod) mod.classList.remove('empty');
-      box.innerHTML = S.tdTried ? '<div class="l-na" title="/api/todoist did not answer">N/A · ' + T('no answer from Todoist') + '</div>' : '<div class="l-na">' + T('Loading') + '…</div>';
+      box.innerHTML = S.tdTried ? '<div class="l-na" title="/api/todoist ' + T('did not answer') + '">N/A · ' + T('no answer from Todoist') + '</div>' : '<div class="l-na">' + T('Loading') + '…</div>';
       if (meta) meta.textContent = 'N/A';
       return;
     }
     const mode = S.TD.mode || (S.TD.status && S.TD.status.mode) || 'read';
     const ro = !(mode === 'live' && S.PING && !S.PING.ro);
     const list = todayTasks();
-    if (meta) { meta.textContent = String(list.length); meta.title = 'Todoist: ' + mode + (ro ? ' · read-only' : ''); }
+    if (meta) { meta.textContent = String(list.length); meta.title = 'Todoist: ' + mode + (ro ? ' · ' + T('read-only') : ''); }
     if (!list.length) { if (mod) mod.classList.add('empty'); box.innerHTML = '<div class="l-free">' + gi('free', 'g-free') + '<div><b>' + T('Free day') + '</b><span>' + T('no tasks due today') + '</span></div></div>'; return; }
     if (mod) mod.classList.remove('empty');
     box.innerHTML = list.slice(0, 5).map(t => {
       const ts = tsOf(t), late = Math.round((d0() - d0(ts)) / DAY);
       const tm = late > 0 ? T('overdue') + ' ' + late + ' ' + pl(late, 'day', 'days', 'days', 'day', 'days') : (t.due.length > 10 ? hhmm(ts) : T('today'));
-      return `<div class="l-task"><button class="l-ck" data-id="${esc(t.id)}"${ro ? ' disabled' : ''} title="${ro ? 'Todoist: ' + esc(mode) + ' — writing is off here' : T('Done')}"></button><span class="l-tt" title="${esc(t.content)}">${esc(t.content)}</span><span class="l-tm${late > 0 ? ' late' : ''}">${esc(tm)}</span></div>`;
+      return `<div class="l-task"><button class="l-ck" data-id="${esc(t.id)}"${ro ? ' disabled' : ''} title="${ro ? 'Todoist: ' + esc(mode) + ' — ' + T('writing is off here') : T('Done')}"></button><span class="l-tt" title="${esc(t.content)}">${esc(t.content)}</span><span class="l-tm${late > 0 ? ' late' : ''}">${esc(tm)}</span></div>`;
     }).join('') + (list.length > 5 ? '<div class="l-more">' + T('more') + ' ' + (list.length - 5) + '</div>' : '');
     if (!ro) for (const b of box.querySelectorAll('.l-ck[data-id]')) b.onclick = () => closeTask(b);
   }
@@ -527,7 +527,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
 
   function paintDue() {
     const box = $('#j4next'); if (!box) return;
-    if (!S.TD) { box.innerHTML = S.tdTried ? '<div class="l-na" title="/api/todoist did not answer">N/A · ' + T('no answer from Todoist') + '</div>' : '<div class="l-na">' + T('Loading') + '…</div>'; return; }
+    if (!S.TD) { box.innerHTML = S.tdTried ? '<div class="l-na" title="/api/todoist ' + T('did not answer') + '">N/A · ' + T('no answer from Todoist') + '</div>' : '<div class="l-na">' + T('Loading') + '…</div>'; return; }
     const list = dueList().filter(t => t.ts >= endDay()).slice(0, 4);
     const nmeta = $('#j4nextMeta'); if (nmeta) nmeta.textContent = String(list.length);
     if (!list.length) { box.innerHTML = '<div class="l-na">' + T('No tasks with a due date.') + '</div>'; return; }
@@ -548,7 +548,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     if (!A || !A.agents || !A.agents.length) {
       if (meta) meta.textContent = A ? 'N/A' : '';
       if (!A) { box.innerHTML = '<div class="l-na">' + T('Loading') + '…</div>'; return; }
-      box.innerHTML = '<div class="l-na" title="' + esc(A && A.err || 'no data /api/agents') + '">N/A · ' + esc(T(A && A.err || 'source not connected')) + '</div>';
+      box.innerHTML = '<div class="l-na" title="' + esc(T(A && A.err || 'no data /api/agents')) + '">N/A · ' + esc(T(A && A.err || 'source not connected')) + '</div>';
       return;
     }
     const busy = A.agents.filter(a => a.status === 'busy').length;
@@ -562,18 +562,18 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
         return `<span class="l-q" title="${lab} ${p}% · ${qq.src || ''} ${qq.at ? hhmm(Date.parse(qq.at)) : ''}"><em>${lab}</em>${pill(p, p >= 85 ? 'hot' : '')}<span>${p}%</span></span>`;
       };
       const isClaude = /claude/i.test(a.id || a.name || '');
-      const ctx = isClaude && ctxOk ? `<span class="l-q" title="Session context ${esc(C.session || '')}"><em>ctx</em><span>${esc(kk(C.used))}/${esc(kk(C.limit))}</span></span>` : '';
-      const status = a.status || 'unknown', stTitle = 'Status: ' + status + ' · source ' + (a.statusSrc || '—');
+      const ctx = isClaude && ctxOk ? `<span class="l-q" title="${T('Session context')} ${esc(C.session || '')}"><em>ctx</em><span>${esc(kk(C.used))}/${esc(kk(C.limit))}</span></span>` : '';
+      const status = a.status || 'unknown', stTitle = T('Status') + ': ' + status + ' · ' + T('source') + ' ' + (a.statusSrc || '—');
       const qs = one(q.fiveHour, '5h') + one(q.sevenDay, '7d') + ctx;
       const it = lastOf(a);
-      const act = it ? `<div class="l-ag-l3" title="${esc([VERB[it.kind] || it.kind, it.notePath || it.target || it.label || ''].filter(Boolean).join(' · '))}"><span class="t">${esc(T(VERB[it.kind] || it.kind || '') + (it.notePath || it.target ? ' ' + base(it.notePath || it.target) : ''))}</span><span class="tm">${esc(ago(it.t))}</span></div>` : '';
+      const act = it ? `<div class="l-ag-l3" title="${esc([T(VERB[it.kind] || it.kind || ''), it.notePath || it.target || it.label || ''].filter(Boolean).join(' · '))}"><span class="t">${esc(T(VERB[it.kind] || it.kind || '') + (it.notePath || it.target ? ' ' + base(it.notePath || it.target) : ''))}</span><span class="tm">${esc(ago(it.t))}</span></div>` : '';
       const ico = S.ICONS && S.ICONS.agents && S.ICONS.agents[a.id];
       return `<div class="l-ag" role="button" tabindex="0" data-ag="${esc(a.id)}" title="${esc(T('Open') + ' ' + a.name)}"><span class="l-app ${acls}${ico ? ' img' : ''}" title="${esc(stTitle)}">${ico ? `<img src="${ico}" alt="">` : `<svg viewBox="0 0 24 24">${glyph}</svg>`}<i class="l-st ${esc(status)}"></i></span>
-        <div class="l-ag-b"><div class="l-ag-l1"><span class="l-ag-name" title="${esc(a.name + (a.version ? ' · ' + a.version : ''))}">${esc(a.name)}</span><span class="l-ag-model" title="${esc(a.model || 'Model unknown')}">${esc(a.model || '')}</span><span class="l-stx ${esc(status)}" title="${esc(stTitle)}">${T(ST[status] || 'No status')}</span></div>
+        <div class="l-ag-b"><div class="l-ag-l1"><span class="l-ag-name" title="${esc(a.name + (a.version ? ' · ' + a.version : ''))}">${esc(a.name)}</span><span class="l-ag-model" title="${esc(a.model || T('Model unknown'))}">${esc(a.model || '')}</span><span class="l-stx ${esc(status)}" title="${esc(stTitle)}">${T(ST[status] || 'No status')}</span></div>
         <div class="l-ag-l2">${qs}</div>${act}</div></div>`;
     }).join('') + (A.agents.length > 6 ? '<div class="l-more">' + T('more') + ' ' + (A.agents.length - 6) + '</div>' : '');
   }
-  const AP = document.createElement('section'); AP.id = 'j4agent'; AP.setAttribute('aria-label', 'Agent'); AP.hidden = true;
+  const AP = document.createElement('section'); AP.id = 'j4agent'; AP.setAttribute('aria-label', T('Agent')); AP.hidden = true;
   document.body.appendChild(AP);
   let apId = null, apD = null, apRun = null, apQ = '';
   const chatKey = id => 'j4chat:' + id;
@@ -602,7 +602,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
         <input class="ap-find" id="apFind" placeholder="${T('Find a skill')}" value="${esc(apQ)}" spellcheck="false">
         <div class="ap-list">${sk.map(it => row('', it.name, it.desc || '', sw('skill', it))).join('') || `<div class="ap-empty">${T('nothing found')}</div>`}</div></div>` : ''}
       ${(d.files || []).length ? `<div class="ap-sec"><div class="ap-sh">${T('Memory and instructions')}</div>${d.files.map(f => row('', base(f.path), T(f.kind) + ' · ' + kb(f.bytes), '')).join('')}</div>` : ''}
-      <div class="ap-sec"><div class="ap-sh">${T('Working folder')}</div><div class="ap-path" title="${esc(d.cwd)}">${esc(d.cwd)}</div></div>`;
+      <div class="ap-sec"><div class="ap-sh">${T('Working folder')}</div><div class="ap-path" data-user title="${esc(d.cwd)}">${esc(d.cwd)}</div></div>`;
   }
   function apLog() {
     const c = chatGet(apId), box = AP.querySelector('.ap-log'); if (!box) return;
@@ -718,7 +718,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     paintStat(); paintPhrase(); paintToday(); paintDue(); paintDueKpi(); paintAgents(); paintReset(); paintSaved(); paintClaude(); paintNy(); paintAreas(); paintFly();
     if (typeof NV.relabel === 'function') { try { NV.relabel(); } catch (e) {} }
   }
-  langSw.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLang(b.dataset.l); });
+  langSw.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; const was = document.documentElement.lang; setLang(b.dataset.l); if (was === 'en' && document.documentElement.lang === 'ru') location.reload(); });
 
   const CHAT_AGENTS = [['claude', 'Claude Code'], ['opencode', 'OpenCode']];
   const CHAT_FALLBACK = {
@@ -726,7 +726,7 @@ const P_HRS = 'Activity · 14 days', P_FLY = 'Recent notes';
     opencode: { models: [], efforts: [], styles: [], note: 'OpenCode does not support thinking levels or output styles' },
   };
   const chatPanel = document.createElement('section'); chatPanel.id = 'j4chat'; chatPanel.hidden = true;
-  chatPanel.setAttribute('aria-label', 'Chat with the agent');
+  chatPanel.setAttribute('aria-label', T('Chat with the agent'));
   chatPanel.innerHTML = `<header class="j4c-top">
       <select id="j4chatAgent" aria-label="${T('Agent')}" title="${T('Agent')}">${CHAT_AGENTS.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select>
       <select id="j4chatModel" aria-label="${T('Model')}" title="${T('Model')}"></select>

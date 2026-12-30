@@ -12,7 +12,11 @@ const EN = {
   'Notes': 'Notes', 'Ask your notes': 'Ask your notes', 'Open': 'Open', 'read': 'read',
   'NY open is unavailable': 'NY open is unavailable', 'Thought': 'Thought', 'Undo': 'Undo', 'Removed from Inbox': 'Removed from Inbox', 'now': 'now'
 };
-const T = s => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? (EN[s] || s) : s);
+const T = s => {
+  if (!(typeof document !== 'undefined' && document.documentElement.lang === 'en')) return s;
+  if (EN[s] != null) return EN[s];
+  return window.__t ? window.__t(s) : s;
+};
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 

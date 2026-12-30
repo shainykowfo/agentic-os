@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 – 2026-12-30
+
+- Hand control is steadier: the pointer locks just before you pinch, so a quick pinch opens the star you aimed at. Recognition glitches no longer move the scene, and letting go after a zoom does not grab it.
+
 ## 1.4.0 – 2026-12-23
 
 - Update button in the sidebar, in the tray menu and in `Ctrl+K`: check, download and install without opening GitHub
